@@ -17,6 +17,18 @@ const snippet = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((
 function reveal(el) { for (let p = el?.parentElement; p; p = p.parentElement) closed.delete(p); }
 let seen = null;
 
+let lines = new Map(), pointed = null, lit = null;
+/** Light the layer of the element under the pointer on the page, like a selected one. Inside a folded layer that is the folded one. */
+export function pointAt(el) {
+  if (el === pointed && lit?.isConnected) return;
+  pointed = el;
+  lit?.classList.remove("lit");
+  let row = null;
+  for (let n = el; n && !row; n = n.parentElement) if (lines.has(n) && !lines.get(n).closest(".foldbox")?.closest(".shut")) row = lines.get(n);
+  lit = row?.node || null;
+  lit?.classList.add("lit");
+}
+
 /** Rows fold one after another, each into its own line: from the bottom when closing, from the top when opening. */
 function squeeze(node, shut) {
   node.runs?.forEach((a) => a.cancel());
@@ -42,7 +54,7 @@ const split = (list, all) => list.flatMap((t) => (t.sub.length && t.n > all / 2 
 
 const STEP = 6, DEEP = 14; // deeper layers stop moving right, there is no room for them
 export function layersPanel(mode) {
-  if (mode === "components") return components();
+  if (mode === "components") { lines = new Map(); return components(); }
   if (sel.el !== seen) { seen = sel.el; reveal(sel.el); }
   const rows = new Map(), list = h("div", { class: "layers", role: "tree" });
   /** depth: -1 is the head of a group, its children start at 0. */
@@ -74,6 +86,8 @@ export function layersPanel(mode) {
     }
   };
   list.sync();
+  lines = rows;
+  if (pointed) { const el = pointed; pointed = null; if (el.isConnected) pointAt(el); }
   // Looking for motion reads the styles of every element, so the list appears first.
   setTimeout(() => { if (list.isConnected) for (const t of engines.flatMap((e) => e.tracks([...rows.keys()].filter((el) => el.isConnected)))) { const m = rows.get(t.el)?.marks.motion; if (m) { m.classList.add("motion"); m.title = "Has motion"; } } }, 60);
   return list;

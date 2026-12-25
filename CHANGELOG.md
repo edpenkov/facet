@@ -20,6 +20,7 @@
 - Zoom with Ctrl or Cmd and the wheel, or with a pinch, from 10% to 400%. While zoomed there is a zoom control and a ruler in page pixels on the right. A 100% button above the plus brings back the usual view, and at 100% both are gone.
 - A colour that comes from the site's CSS variables is shown by its name. Above the picker there is a list of all colours that work in this place, nested like layers. The opacity of a named colour can change without losing the name.
 - Number fields show only a line for the value, without dots.
+- Pointing at something on the page lights its layer like a selected one.
 - Layers and Components are now an icon with a name, divided by a slash.
 - Clearer text and even colours in the whole editor.
 - The path to the selected element shows all its parents, with icons, joined by a line. Pointing at one frames it on the page, a click selects it.

@@ -13,7 +13,7 @@ import { spacingPanel, linkFor } from "./panels/spacing.js";
 import { layoutPanel, layoutKind, editNote } from "./panels/layout.js";
 import { lookPanel } from "./panels/look.js";
 import { changesPanel } from "./panels/changes.js";
-import { layersPanel } from "./panels/layers.js";
+import { layersPanel, pointAt } from "./panels/layers.js";
 import { motionControl, mountTimeline, renderTimeline, setUnfolded, hasMotion, tracksFor, stop, toggle } from "./timeline.js";
 import { engines } from "./engines/index.js";
 import { apply, copyPrompt, mountApply, unsent } from "./apply.js";
@@ -29,6 +29,7 @@ import { CSS_TEXT, FONT } from "./style.js";
 
 let host, root, shell, ui = {}, tab = "design", leftTab = "layers", mode = "edit", shown = null, sig = "", ro, mo, wired = false;
 const RAIL = "facet:rail";
+let listed = null; // the selection the list was last scrolled to
 let rail = false; // layers folded into a column of icons
 try { rail = localStorage.getItem(RAIL) === "1"; } catch {}
 
@@ -121,8 +122,9 @@ function attach() {
   frame.win = frame.el.contentWindow; frame.doc = frame.el.contentDocument; frame.ready = true; frame.settled = false; // React compares attributes while it starts, so none are added before that
   const d = frame.doc, pick = (e) => (e.target.nodeType === 1 ? e.target : e.target.parentElement)?.closest("[data-tw]");
   const block = (e) => { if (mode === "edit") { e.preventDefault(); e.stopPropagation(); } };
-  d.addEventListener("mousemove", (e) => overlay.hover(mode === "edit" ? pick(e) : null), true);
-  d.documentElement.addEventListener("mouseleave", () => overlay.hover(null));
+  const point = (el) => { overlay.hover(el); if (!state.isHeld()) pointAt(el); };
+  d.addEventListener("mousemove", (e) => point(mode === "edit" ? pick(e) : null), true);
+  d.documentElement.addEventListener("mouseleave", () => point(null));
   zoomIn(frame.win);
   const justMoved = mountMove(d, () => mode === "edit");
   d.addEventListener("pointerdown", closeTint, true);
@@ -169,7 +171,8 @@ function drawLeft() {
   ui.left.scrollTop = y;
   drawMap();
   preparePeek();
-  ui.left.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+  // Only a new selection moves the list, otherwise a redraw would undo scrolling by hand.
+  if (sel.el !== listed) { listed = sel.el; ui.left.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" }); }
 }
 
 /** From a line in Changes to the control that made it, set up so that a new value replaces the old one. */
