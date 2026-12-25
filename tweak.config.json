@@ -1,0 +1,6 @@
+{
+  "components": ["components"],
+  "breakpoint": 768,
+  "tokens": { "file": "app/globals.css", "color": "color", "font": "font" },
+  "rules": []
+}

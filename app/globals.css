@@ -1,0 +1,20 @@
+@import "tailwindcss" source("..");
+@source not "../tweak";
+
+@theme {
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-mist: #e4e9e6;
+  --color-paper: #f4f7f5;
+  --color-ink: #17211d;
+  --color-moss: #4a6257;
+  --color-signal: #f2643d;
+  --animate-pulse-ring: pulse-ring 3.2s cubic-bezier(0.3, 0, 0.3, 1) infinite;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.82); opacity: 0.9; }
+  70% { opacity: 0.15; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+
+body { background: var(--color-mist); color: var(--color-ink); font-family: var(--font-sans); }

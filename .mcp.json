@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "tweak": {
+      "command": "node",
+      "args": ["tweak/mcp.mjs"],
+      "timeout": 600000
+    }
+  }
+}

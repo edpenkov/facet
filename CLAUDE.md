@@ -1,0 +1,26 @@
+@AGENTS.md
+
+# Tweak
+
+A visual editor for Next.js sites. The designer edits in the browser, Claude Code writes the edits into the code. This repository is the only source of the tool. Sites hold copies made by `tweak init` and `tweak update`.
+
+Read `docs/ARCHITECTURE.md` before changing anything in `tweak/`.
+
+## Rules
+
+- Fix the tool here, never in a site's `tweak/` folder. Then run `tweak update` in the site.
+- Nothing about one particular site goes into `tweak/`. If sites differ, add a setting with a default to `tweak/config.mjs`, so that existing sites keep working without changes.
+- `tweak/` has no runtime packages besides React and Next.js. The loader's two packages are listed in `DEPS` in `bin/install.mjs`.
+- The editor must never reach production: keep the `NODE_ENV` checks.
+- Every change to the design goes through `state.put`. This is what gives it undo, the Changes tab and Apply.
+- Text in the editor is in plain English, short, without jargon.
+
+## Before a commit
+
+1. `npm run check` (tests, types, build).
+2. Try the change in the browser on the demo site: `npm run dev`, then Cmd+E.
+3. Add a line to "Unreleased" in `CHANGELOG.md`.
+
+## Release
+
+Move "Unreleased" under a new version in `CHANGELOG.md`, set the same version in `package.json`, commit, tag `vX.Y.Z`, push with tags. Third number for fixes, second for new features and for changes that a site has to react to.
