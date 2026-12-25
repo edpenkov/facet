@@ -13,7 +13,8 @@ Read `docs/ARCHITECTURE.md` before changing anything in `tweak/`.
 - `tweak/` has no runtime packages besides React and Next.js. The loader's two packages are listed in `DEPS` in `bin/install.mjs`.
 - The editor must never reach production: keep the `NODE_ENV` checks.
 - Every change to the design goes through `state.put`. This is what gives it undo, the Changes tab and Apply.
-- Text in the editor is in plain English, short, without jargon.
+- Everything in this repository is in English: docs, commit messages, comments, texts in the editor and in the commands. This is a strict rule, also when the conversation is in another language. `test/english.test.mjs` checks it.
+- Texts are short and plain, without jargon.
 
 ## Before a commit
 

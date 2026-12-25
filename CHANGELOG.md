@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The repository is public, and everything in it is in English.
+
 ## 0.2.0 - 2026-12-24
 
 First version that installs into any Next.js site.

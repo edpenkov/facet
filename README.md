@@ -1,69 +1,69 @@
 # Tweak
 
-Визуальный слой для дизайна поверх твоего сайта. Правишь мышкой, нажимаешь Apply, Claude Code переносит правки в код.
+A visual editor that runs on top of your own Next.js site. Select an element, change its type, spacing, colours, layout or animation with the mouse, press **Apply**, and Claude Code writes the changes into your source files.
 
-## Подключить к сайту
+The editor works in development only and never reaches production.
 
-Нужны Node 20.12 или новее и сайт на Next.js с App Router. В корне сайта:
+## Add it to a site
+
+You need Node 20.12 or newer, [Claude Code](https://claude.com/claude-code) and a Next.js site with the App Router. In the root folder of the site run:
 
 ```bash
 npx git+https://github.com/edpenkov/tweak.git init
 ```
 
-Команда скопирует редактор, подключит его к сайту и создаст `tweak.config.json`. Повторный запуск безопасен. Если что-то не получится вставить само, она напишет, что сделать руками.
+This copies the editor into `tweak/`, connects it to the site and creates `tweak.config.json`. It is safe to run again. If it cannot make an edit by itself, it tells you what to do by hand.
 
-Дальше:
+Then:
 
-1. Проверь `tweak.config.json` и перезапусти dev-сервер.
-2. Открой сайт и нажми **Edit design** или Cmd+E.
-3. В Claude Code в папке сайта введи `/tweak` и разреши сервер `tweak`.
-4. Правь и нажимай **Apply**. Вопросы от Claude появятся прямо в редакторе.
+1. Check `tweak.config.json` and restart the dev server.
+2. Open the site and click **Edit design** or press Cmd+E.
+3. In Claude Code, in the site's folder, type `/tweak` and allow the `tweak` server.
+4. Make changes and press **Apply**. If Claude has a question, it appears right in the editor.
 
-Без `/tweak` тоже можно: **Copy as prompt** и вставить в чат.
+You can also work without `/tweak`: click **Copy as prompt** and paste it into a chat.
 
-| Команда | Что делает |
+| Command | What it does |
 | --- | --- |
-| `... init` | подключает к сайту |
-| `... update` | обновляет до последней версии, настройки сайта остаются |
-| `... doctor` | проверяет, всё ли подключено |
+| `... init` | connects Tweak to the site |
+| `... update` | brings the site to the latest version, settings stay |
+| `... doctor` | checks that everything is connected |
 
-В продакшен редактор не попадает.
+### Settings
 
-### Настройки сайта
-
-| Поле в `tweak.config.json` | Что значит |
+| Field in `tweak.config.json` | Meaning |
 | --- | --- |
-| `components` | папки с компонентами |
-| `breakpoint` | с какой ширины начинается десктоп |
-| `desktop`, `mobile` | ширина экранов в редакторе, обычно 1440 и 390 |
-| `tokens` | файл с цветами и шрифтами и начало их имён: `color` это `--color-*` |
-| `rules` | правила для Claude на этом сайте, обычным текстом |
+| `components` | folders with your components |
+| `breakpoint` | the width in pixels where the desktop layout starts |
+| `desktop`, `mobile` | screen widths in the editor, 1440 and 390 by default |
+| `tokens` | the CSS file with colours and fonts, and how their names start: `color` means `--color-*` |
+| `rules` | extra rules for Claude on this site, in plain words |
 
-После изменений перезапусти dev-сервер.
+Restart the dev server after changing them.
 
-### Если чат Claude открыт в папке выше сайта
+### If Claude Code is open in a folder above the site
 
-Положи туда `.mcp.json` с полным путём к `tweak/mcp.mjs` и `"env": { "TWEAK_ROOT": "полный путь к сайту" }`, а в `.claude/commands/tweak.md` напиши, чтобы Claude читал такой же файл внутри сайта.
+Put a `.mcp.json` there with the full path to the site's `tweak/mcp.mjs` and `"env": { "TWEAK_ROOT": "full path to the site" }`. Add a `.claude/commands/tweak.md` that tells Claude to read the same file inside the site.
 
-## Управление
+## Controls
 
-| Действие | Как |
+| Action | How |
 | --- | --- |
-| Выбрать элемент | клик |
-| Снять выделение | ещё один клик по нему |
-| Выбрать родителя | Esc |
-| Padding, gap и отступы вложенных элементов | тянуть розовые зоны на странице |
-| Padding с двух сторон / со всех | Alt / Shift во время перетаскивания |
-| Перетащить элемент в чат | тянуть слой или синюю подпись рамки |
-| Поправить сделанное изменение | клик по строке в **Changes** откроет нужное поле |
-| Любое число | тянуть за подпись, стрелки, Shift это шаг x10 |
-| Проиграть анимацию | пробел при открытом таймлайне |
-| Вес шрифта | список рядом с размером, только начертания этого шрифта |
-| Отменить / вернуть | Cmd+Z / Cmd+Shift+Z, в том числе из полей панели |
+| Select an element | click |
+| Deselect it | click it again |
+| Select its parent | Esc |
+| Change padding, gap and the spacing of nested elements | drag the pink zones on the page |
+| Change padding on two sides / on all sides | hold Alt / Shift while dragging |
+| Drop an element into a chat | drag its layer or the blue label of its frame |
+| Correct a change you made | click its line in **Changes** to go to its field |
+| Change any number | drag its label or use the arrow keys, Shift makes steps 10 times bigger |
+| Change the font weight | the list next to the size shows only the weights the font has |
+| Play an animation | Space while the timeline is open |
+| Undo / redo | Cmd+Z / Cmd+Shift+Z, also from the fields of the panel |
 
-**Auto** в переключателе экранов: цвет, шрифт и анимация меняются везде, размеры и отступы только на текущем экране.
+With **Auto** in the screen switch, colour, font and animation change on every screen, while sizes and spacing change only on the current one.
 
-## Дорабатывать сам Tweak
+## Work on Tweak itself
 
 ```bash
 git clone https://github.com/edpenkov/tweak.git
@@ -72,21 +72,21 @@ npm install
 npm run dev
 ```
 
-Откроется демо-сайт. На Mac можно двойным кликом по `start.command`.
+This opens the demo site. On a Mac you can also double-click `start.command`.
 
-Чинить нужно здесь, а не в копии внутри сайта. Потом в сайте выполнить `update`. Он не затрёт файлы, которые правили прямо в сайте: остановится и покажет список.
+Make fixes here, not in the copy inside a site, then run `update` in the site. It does not overwrite files that were edited in the site: it stops and lists them.
 
-- [Как всё устроено и куда что добавлять](docs/ARCHITECTURE.md)
-- [История изменений](CHANGELOG.md)
-- [Правила для Claude Code](CLAUDE.md)
+- [How it works and where to add things](docs/ARCHITECTURE.md)
+- [Changelog](CHANGELOG.md)
+- [Rules for Claude Code](CLAUDE.md)
 
-`npm run check` запускает тесты, проверку типов и сборку. То же самое GitHub делает после каждой загрузки.
+`npm run check` runs the tests, the type check and the build. GitHub does the same after every push.
 
-Компонент появится на странице `/design-system`, если рядом лежит `Имя.examples.tsx`.
+A component appears on the `/design-system` page with a preview when `Name.examples.tsx` lies next to it.
 
-## Чего пока нет
+## Not supported yet
 
-- Motion (Framer Motion), spring и анимации по скроллу.
-- Правка самих keyframes: меняются начало, длительность и кривая.
-- Брейкпоинт один на сайт.
-- Сайты не на Next.js.
+- Motion (Framer Motion), springs and scroll-driven animations.
+- Editing the keyframes themselves. You can change the start, the length and the easing.
+- More than one breakpoint per site.
+- Sites that do not use Next.js.
