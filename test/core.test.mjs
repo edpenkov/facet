@@ -4,13 +4,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
-import * as store from "../tweak/store.mjs";
-import { moduleClass } from "../tweak/editor/names.js";
-import { unsent } from "../tweak/editor/apply.js";
-import { weightsIn } from "../tweak/editor/fonts.js";
-import { toText } from "../tweak/editor/picks.js";
-import { parse, build, bezier, FAMILIES } from "../tweak/editor/engines/ease.js";
-const { tag } = createRequire(import.meta.url)("../tweak/loader.cjs");
+import * as store from "../facet/store.mjs";
+import { moduleClass } from "../facet/editor/names.js";
+import { unsent } from "../facet/editor/apply.js";
+import { weightsIn } from "../facet/editor/fonts.js";
+import { toText } from "../facet/editor/picks.js";
+import { parse, build, bezier, FAMILIES } from "../facet/editor/engines/ease.js";
+const { tag } = createRequire(import.meta.url)("../facet/loader.cjs");
 
 test("stamps file, line and component", () => {
   const { code } = tag(`export const Card = () => (\n  <div className="a"><Foo /><b>x</b></div>\n);`, "c/Card.tsx");

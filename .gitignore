@@ -1,6 +1,6 @@
 node_modules
 .next
-.tweak
+.facet
 next-env.d.ts
 *.tsbuildinfo
 .DS_Store

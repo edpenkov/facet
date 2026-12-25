@@ -1,16 +1,16 @@
 @AGENTS.md
 
-# Tweak
+# Facet
 
-A visual editor for Next.js sites. The designer edits in the browser, Claude Code writes the edits into the code. This repository is the only source of the tool. Sites hold copies made by `tweak init` and `tweak update`.
+Front-end AI Canvas for Editing and Tuning. A visual editor for Next.js sites. The designer edits in the browser, Claude Code writes the edits into the code. This repository is the only source of the tool. Sites hold copies made by `facet init` and `facet update`.
 
-Read `docs/ARCHITECTURE.md` before changing anything in `tweak/`.
+Read `docs/ARCHITECTURE.md` before changing anything in `facet/`.
 
 ## Rules
 
-- Fix the tool here, never in a site's `tweak/` folder. Then run `tweak update` in the site.
-- Nothing about one particular site goes into `tweak/`. If sites differ, add a setting with a default to `tweak/config.mjs`, so that existing sites keep working without changes.
-- `tweak/` has no runtime packages besides React and Next.js. The loader's two packages are listed in `DEPS` in `bin/install.mjs`.
+- Fix the tool here, never in a site's `facet/` folder. Then run `facet update` in the site.
+- Nothing about one particular site goes into `facet/`. If sites differ, add a setting with a default to `facet/config.mjs`, so that existing sites keep working without changes.
+- `facet/` has no runtime packages besides React and Next.js. The loader's two packages are listed in `DEPS` in `bin/install.mjs`.
 - The editor must never reach production: keep the `NODE_ENV` checks.
 - Every change to the design goes through `state.put`. This is what gives it undo, the Changes tab and Apply.
 - Everything in this repository is in English: docs, commit messages, comments, texts in the editor and in the commands. This is a strict rule, also when the conversation is in another language. `test/english.test.mjs` checks it.

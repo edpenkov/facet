@@ -1,18 +1,18 @@
-// Puts the tool into a site. The site gets a full copy of tweak/, so its builds do not depend on this repository.
+// Puts the tool into a site. The site gets a full copy of facet/, so its builds do not depend on this repository.
 // Every step can be repeated safely: it looks first and changes only what is missing.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { FILE as CONFIG, load } from "../tweak/config.mjs";
-import { generate } from "../tweak/generate.mjs";
+import { FILE as CONFIG, load } from "../facet/config.mjs";
+import { generate } from "../facet/generate.mjs";
 
 const HOME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SELF = JSON.parse(fs.readFileSync(path.join(HOME, "package.json"), "utf8"));
-const MANIFEST = "tweak/version.json";
+const MANIFEST = "facet/version.json";
 const DEPS = ["@babel/parser", "magic-string"]; // the loader needs these in the site
-const COMMAND = ".claude/commands/tweak.md";
+const COMMAND = ".claude/commands/facet.md";
 
 const read = (f) => fs.readFileSync(f, "utf8");
 const has = (f) => fs.existsSync(f);
@@ -25,16 +25,16 @@ const hash = (f) => createHash("sha256").update(fs.readFileSync(f)).digest("hex"
 const say = (mark, text) => console.log(`  ${mark} ${text}`);
 
 /** Files of the tool itself. generated/ and version.json belong to the site. */
-const core = (root) => walk(path.join(root, "tweak")).filter((f) => !f.startsWith("generated/") && f !== "version.json");
+const core = (root) => walk(path.join(root, "facet")).filter((f) => !f.startsWith("generated/") && f !== "version.json");
 
 function site(root) {
   const pkg = json(path.join(root, "package.json"), null);
   if (!pkg) throw new Error("No package.json here. Run this in the root folder of the site.");
-  if (path.resolve(root) === HOME) throw new Error("This is the Tweak repository itself. Run this in a site.");
+  if (path.resolve(root) === HOME) throw new Error("This is the Facet repository itself. Run this in a site.");
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-  if (!deps.next) throw new Error("This site does not use Next.js. Tweak supports Next.js with the App Router only, see docs/ARCHITECTURE.md.");
+  if (!deps.next) throw new Error("This site does not use Next.js. Facet supports Next.js with the App Router only, see docs/ARCHITECTURE.md.");
   const app = ["app", "src/app"].find((d) => has(path.join(root, d)));
-  if (!app) throw new Error("No app/ or src/app/ folder. Tweak needs the App Router.");
+  if (!app) throw new Error("No app/ or src/app/ folder. Facet needs the App Router.");
   return { root, deps, app };
 }
 
@@ -42,19 +42,19 @@ function site(root) {
 export function edited(root) {
   const m = json(path.join(root, MANIFEST), null);
   if (!m) return [];
-  return Object.keys(m.files).filter((f) => has(path.join(root, "tweak", f)) && hash(path.join(root, "tweak", f)) !== m.files[f]);
+  return Object.keys(m.files).filter((f) => has(path.join(root, "facet", f)) && hash(path.join(root, "facet", f)) !== m.files[f]);
 }
 
 function copyCore(root) {
   const fresh = core(HOME), old = json(path.join(root, MANIFEST), null);
-  for (const f of fresh) { const to = path.join(root, "tweak", f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(HOME, "tweak", f), to); }
+  for (const f of fresh) { const to = path.join(root, "facet", f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(HOME, "facet", f), to); }
   // Remove only what an earlier version of the tool put there.
-  for (const f of Object.keys(old?.files || {})) if (!fresh.includes(f)) fs.rmSync(path.join(root, "tweak", f), { force: true });
-  writeJson(path.join(root, MANIFEST), { version: SELF.version, files: Object.fromEntries(fresh.map((f) => [f, hash(path.join(HOME, "tweak", f))])) });
+  for (const f of Object.keys(old?.files || {})) if (!fresh.includes(f)) fs.rmSync(path.join(root, "facet", f), { force: true });
+  writeJson(path.join(root, MANIFEST), { version: SELF.version, files: Object.fromEntries(fresh.map((f) => [f, hash(path.join(HOME, "facet", f))])) });
   write(path.join(root, COMMAND), read(path.join(HOME, COMMAND)));
 }
 
-/** First guess at the settings. The person checks them once, in tweak.config.json. */
+/** First guess at the settings. The person checks them once, in facet.config.json. */
 export function guess({ root, app, deps }) {
   const src = app.startsWith("src/") ? "src/" : "";
   const components = [`${src}components`, "components", `${app}/components`].filter((d, i, a) => a.indexOf(d) === i && has(path.join(root, d)));
@@ -73,13 +73,13 @@ export function guess({ root, app, deps }) {
 const ROOT_LAYOUT = /<\/body>/;
 const layouts = ({ root, app }) => walk(path.join(root, app)).filter((f) => /(^|\/)layout\.(tsx|jsx|js)$/.test(f)).map((f) => `${app}/${f}`).filter((f) => ROOT_LAYOUT.test(read(path.join(root, f))));
 const configFile = (root) => ["next.config.ts", "next.config.mjs", "next.config.js"].find((f) => has(path.join(root, f)));
-const toTweak = (file, what) => { const p = posix(path.relative(path.dirname(file), `tweak/${what}`)); return p.startsWith(".") ? p : `./${p}`; };
+const toFacet = (file, what) => { const p = posix(path.relative(path.dirname(file), `facet/${what}`)); return p.startsWith(".") ? p : `./${p}`; };
 const afterDirectives = (code, line) => { const m = code.match(/^(?:\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/|["']use \w+["'];?))*\s*/)[0]; return m + line + code.slice(m.length); };
 
 /** Each step: done() looks, fix() changes. fix() returns false when a person has to do it, then `manual` is shown. */
 export function steps(s) {
   const { root, app } = s, at = (f) => path.join(root, f);
-  const api = `${app}/api/tweak/route.ts`, page = `${app}/design-system/page.tsx`, own = `${app}/design-system/layout.tsx`;
+  const api = `${app}/api/facet/route.ts`, page = `${app}/design-system/page.tsx`, own = `${app}/design-system/layout.tsx`;
   const cfg = configFile(root);
   const missing = () => { const p = json(at("package.json")), d = { ...p.dependencies, ...p.devDependencies }; return DEPS.filter((x) => !d[x]); };
   return [
@@ -89,31 +89,31 @@ export function steps(s) {
         const [pm, add] = has(at("pnpm-lock.yaml")) ? ["pnpm", "add"] : has(at("yarn.lock")) ? ["yarn", "add"] : has(at("bun.lock")) || has(at("bun.lockb")) ? ["bun", "add"] : ["npm", "install"];
         try { execFileSync(pm, [add, "-D", ...missing()], { cwd: root, stdio: "inherit", shell: process.platform === "win32" }); } catch { return false; }
       } },
-    { name: "inbox route", done: () => has(at(api)), fix: () => write(at(api), `export { GET, POST } from "${toTweak(api, "api")}";\n`) },
+    { name: "inbox route", done: () => has(at(api)), fix: () => write(at(api), `export { GET, POST } from "${toFacet(api, "api")}";\n`) },
     { name: "design system page", done: () => has(at(page)), fix: () => {
-      write(at(page), `import DesignSystem from "${toTweak(page, "DesignSystem")}";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ c?: string }> }) {\n  return <DesignSystem only={(await searchParams).c} />;\n}\n`);
+      write(at(page), `import DesignSystem from "${toFacet(page, "DesignSystem")}";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ c?: string }> }) {\n  return <DesignSystem only={(await searchParams).c} />;\n}\n`);
       // Without app/layout there is no <html> for this page, so it brings its own.
-      if (!["tsx", "jsx", "js"].some((x) => has(at(`${app}/layout.${x}`))) && !has(at(own))) write(at(own), `import type { ReactNode } from "react";\nimport TweakLayer from "${toTweak(own, "TweakLayer")}";\n\nexport default function DesignSystemLayout({ children }: { children: ReactNode }) {\n  return (\n    <html lang="en">\n      <body>\n        {children}\n        {process.env.NODE_ENV === "development" && <TweakLayer />}\n      </body>\n    </html>\n  );\n}\n`);
+      if (!["tsx", "jsx", "js"].some((x) => has(at(`${app}/layout.${x}`))) && !has(at(own))) write(at(own), `import type { ReactNode } from "react";\nimport FacetLayer from "${toFacet(own, "FacetLayer")}";\n\nexport default function DesignSystemLayout({ children }: { children: ReactNode }) {\n  return (\n    <html lang="en">\n      <body>\n        {children}\n        {process.env.NODE_ENV === "development" && <FacetLayer />}\n      </body>\n    </html>\n  );\n}\n`);
     } },
-    { name: `withTweak in ${cfg || "next.config"}`, done: () => !!cfg && /withTweak\(/.test(read(at(cfg))),
-      manual: `in next.config wrap what you export: import { withTweak } from "./tweak/next.mjs"; export default withTweak(config);`,
+    { name: `withFacet in ${cfg || "next.config"}`, done: () => !!cfg && /withFacet\(/.test(read(at(cfg))),
+      manual: `in next.config wrap what you export: import { withFacet } from "./facet/next.mjs"; export default withFacet(config);`,
       fix: () => {
-        if (!cfg) return write(at("next.config.mjs"), `import { withTweak } from "./tweak/next.mjs";\n\nexport default withTweak({});\n`);
-        const code = read(at(cfg)), out = code.replace(/^export default ([\w$]+);?[ \t]*$/m, "export default withTweak($1);");
+        if (!cfg) return write(at("next.config.mjs"), `import { withFacet } from "./facet/next.mjs";\n\nexport default withFacet({});\n`);
+        const code = read(at(cfg)), out = code.replace(/^export default ([\w$]+);?[ \t]*$/m, "export default withFacet($1);");
         if (out === code) return false;
-        write(at(cfg), afterDirectives(out, `import { withTweak } from "./tweak/next.mjs";\n`));
+        write(at(cfg), afterDirectives(out, `import { withFacet } from "./facet/next.mjs";\n`));
       } },
-    { name: "TweakLayer in the root layout", done: () => layouts(s).length > 0 && layouts(s).every((f) => /<TweakLayer/.test(read(at(f)))),
-      manual: `put {process.env.NODE_ENV === "development" && <TweakLayer />} before </body>, imported from tweak/TweakLayer`,
+    { name: "FacetLayer in the root layout", done: () => layouts(s).length > 0 && layouts(s).every((f) => /<FacetLayer/.test(read(at(f)))),
+      manual: `put {process.env.NODE_ENV === "development" && <FacetLayer />} before </body>, imported from facet/FacetLayer`,
       fix: () => {
-        const all = layouts(s).filter((f) => !/<TweakLayer/.test(read(at(f))));
+        const all = layouts(s).filter((f) => !/<FacetLayer/.test(read(at(f))));
         if (!all.length) return false;
-        for (const f of all) write(at(f), afterDirectives(read(at(f)).replace(/^([ \t]*)(.*?)[ \t]*<\/body>/m, (_, sp, before) => `${before ? `${sp}${before}\n` : ""}${sp}  {process.env.NODE_ENV === "development" && <TweakLayer />}\n${sp}</body>`), `import TweakLayer from "${toTweak(f, "TweakLayer")}";\n`));
+        for (const f of all) write(at(f), afterDirectives(read(at(f)).replace(/^([ \t]*)(.*?)[ \t]*<\/body>/m, (_, sp, before) => `${before ? `${sp}${before}\n` : ""}${sp}  {process.env.NODE_ENV === "development" && <FacetLayer />}\n${sp}</body>`), `import FacetLayer from "${toFacet(f, "FacetLayer")}";\n`));
       } },
-    { name: "tweak server in .mcp.json", done: () => !!json(at(".mcp.json"), {}).mcpServers?.tweak,
-      fix: () => { const m = json(at(".mcp.json"), {}); writeJson(at(".mcp.json"), { ...m, mcpServers: { ...m.mcpServers, tweak: { command: "node", args: ["tweak/mcp.mjs"], timeout: 600000 } } }); } },
-    { name: ".tweak in .gitignore", done: () => has(at(".gitignore")) && /^\/?\.tweak\/?$/m.test(read(at(".gitignore"))),
-      fix: () => { const g = has(at(".gitignore")) ? read(at(".gitignore")) : ""; write(at(".gitignore"), `${g}${g && !g.endsWith("\n") ? "\n" : ""}.tweak/\n`); } },
+    { name: "facet server in .mcp.json", done: () => !!json(at(".mcp.json"), {}).mcpServers?.facet,
+      fix: () => { const m = json(at(".mcp.json"), {}); writeJson(at(".mcp.json"), { ...m, mcpServers: { ...m.mcpServers, facet: { command: "node", args: ["facet/mcp.mjs"], timeout: 600000 } } }); } },
+    { name: ".facet in .gitignore", done: () => has(at(".gitignore")) && /^\/?\.facet\/?$/m.test(read(at(".gitignore"))),
+      fix: () => { const g = has(at(".gitignore")) ? read(at(".gitignore")) : ""; write(at(".gitignore"), `${g}${g && !g.endsWith("\n") ? "\n" : ""}.facet/\n`); } },
   ];
 }
 
@@ -140,20 +140,20 @@ function connect(s) {
 export function init(root, { force } = {}) {
   const s = site(root);
   if (has(path.join(root, MANIFEST))) return update(root, { force });
-  if (has(path.join(root, "tweak")) && !force) throw new Error("There already is a tweak/ folder that this command did not make. To replace the files in it, run again with --force.");
-  console.log(`Adding Tweak ${SELF.version}`);
-  copyCore(root); say("+", "tweak/");
+  if (has(path.join(root, "facet")) && !force) throw new Error("There already is a facet/ folder that this command did not make. To replace the files in it, run again with --force.");
+  console.log(`Adding Facet ${SELF.version}`);
+  copyCore(root); say("+", "facet/");
   const ok = connect(s);
-  console.log(`\nCheck ${CONFIG}: breakpoint ${load(root).breakpoint}px, components in ${load(root).components.join(", ")}.\nThen restart the dev server, open the site and press Cmd+E. In Claude Code run /tweak.`);
+  console.log(`\nCheck ${CONFIG}: breakpoint ${load(root).breakpoint}px, components in ${load(root).components.join(", ")}.\nThen restart the dev server, open the site and press Cmd+E. In Claude Code run /facet.`);
   return ok;
 }
 
 export function update(root, { force } = {}) {
   const s = site(root), m = json(path.join(root, MANIFEST), null);
-  if (!m) throw new Error("Tweak is not installed here. Run: tweak init");
+  if (!m) throw new Error("Facet is not installed here. Run: facet init");
   const mine = edited(root);
-  if (mine.length && !force) throw new Error(`These files were edited in the site and would be lost:\n${mine.map((f) => `  tweak/${f}`).join("\n")}\nMove the edits to the Tweak repository, or run again with --force.`);
-  console.log(m.version === SELF.version ? `Tweak ${SELF.version}, same version, files refreshed` : `Tweak ${m.version} → ${SELF.version}`);
+  if (mine.length && !force) throw new Error(`These files were edited in the site and would be lost:\n${mine.map((f) => `  facet/${f}`).join("\n")}\nMove the edits to the Facet repository, or run again with --force.`);
+  console.log(m.version === SELF.version ? `Facet ${SELF.version}, same version, files refreshed` : `Facet ${m.version} → ${SELF.version}`);
   copyCore(root);
   const ok = connect(s);
   console.log("\nRestart the dev server.");
@@ -162,11 +162,11 @@ export function update(root, { force } = {}) {
 
 export function doctor(root) {
   const s = site(root), m = json(path.join(root, MANIFEST), null);
-  console.log(m ? `Tweak ${m.version}${m.version === SELF.version ? "" : `, ${SELF.version} is available`}` : "Tweak is not installed here. Run: tweak init");
+  console.log(m ? `Facet ${m.version}${m.version === SELF.version ? "" : `, ${SELF.version} is available`}` : "Facet is not installed here. Run: facet init");
   let ok = !!m;
   for (const st of steps(s)) { const d = st.done(); ok &&= d; say(d ? "✓" : "✗", st.name); }
   try { load(root); } catch (e) { ok = false; say("✗", e.message); }
-  for (const f of edited(root)) say("!", `tweak/${f} was edited in this site`);
+  for (const f of edited(root)) say("!", `facet/${f} was edited in this site`);
   for (const w of warnings(s)) say("!", w);
   return ok;
 }

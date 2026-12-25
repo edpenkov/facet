@@ -1,4 +1,6 @@
-# Tweak
+# Facet
+
+**F**ront-end **A**I **C**anvas for **E**diting and **T**uning.
 
 A visual editor that runs on top of your own Next.js site. Select an element, change its type, spacing, colours, layout or animation with the mouse, press **Apply**, and Claude Code writes the changes into your source files.
 
@@ -9,29 +11,29 @@ The editor works in development only and never reaches production.
 You need Node 20.12 or newer, [Claude Code](https://claude.com/claude-code) and a Next.js site with the App Router. In the root folder of the site run:
 
 ```bash
-npx git+https://github.com/edpenkov/tweak.git init
+npx git+https://github.com/edpenkov/facet.git init
 ```
 
-This copies the editor into `tweak/`, connects it to the site and creates `tweak.config.json`. It is safe to run again. If it cannot make an edit by itself, it tells you what to do by hand.
+This copies the editor into `facet/`, connects it to the site and creates `facet.config.json`. It is safe to run again. If it cannot make an edit by itself, it tells you what to do by hand.
 
 Then:
 
-1. Check `tweak.config.json` and restart the dev server.
+1. Check `facet.config.json` and restart the dev server.
 2. Open the site and click **Edit design** or press Cmd+E.
-3. In Claude Code, in the site's folder, type `/tweak` and allow the `tweak` server.
+3. In Claude Code, in the site's folder, type `/facet` and allow the `facet` server.
 4. Make changes and press **Apply**. If Claude has a question, it appears right in the editor.
 
-You can also work without `/tweak`: click **Copy as prompt** and paste it into a chat.
+You can also work without `/facet`: click **Copy as prompt** and paste it into a chat.
 
 | Command | What it does |
 | --- | --- |
-| `... init` | connects Tweak to the site |
+| `... init` | connects Facet to the site |
 | `... update` | brings the site to the latest version, settings stay |
 | `... doctor` | checks that everything is connected |
 
 ### Settings
 
-| Field in `tweak.config.json` | Meaning |
+| Field in `facet.config.json` | Meaning |
 | --- | --- |
 | `components` | folders with your components |
 | `breakpoint` | the width in pixels where the desktop layout starts |
@@ -43,7 +45,7 @@ Restart the dev server after changing them.
 
 ### If Claude Code is open in a folder above the site
 
-Put a `.mcp.json` there with the full path to the site's `tweak/mcp.mjs` and `"env": { "TWEAK_ROOT": "full path to the site" }`. Add a `.claude/commands/tweak.md` that tells Claude to read the same file inside the site.
+Put a `.mcp.json` there with the full path to the site's `facet/mcp.mjs` and `"env": { "FACET_ROOT": "full path to the site" }`. Add a `.claude/commands/facet.md` that tells Claude to read the same file inside the site.
 
 ## Controls
 
@@ -63,11 +65,11 @@ Put a `.mcp.json` there with the full path to the site's `tweak/mcp.mjs` and `"e
 
 With **Auto** in the screen switch, colour, font and animation change on every screen, while sizes and spacing change only on the current one.
 
-## Work on Tweak itself
+## Work on Facet itself
 
 ```bash
-git clone https://github.com/edpenkov/tweak.git
-cd tweak
+git clone https://github.com/edpenkov/facet.git
+cd facet
 npm install
 npm run dev
 ```

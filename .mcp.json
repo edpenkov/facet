@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "tweak": {
+    "facet": {
       "command": "node",
-      "args": ["tweak/mcp.mjs"],
+      "args": ["facet/mcp.mjs"],
       "timeout": 600000
     }
   }

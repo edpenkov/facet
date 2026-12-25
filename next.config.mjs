@@ -1,6 +1,6 @@
-import { withTweak } from "./tweak/next.mjs";
+import { withFacet } from "./facet/next.mjs";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {};
 
-export default withTweak(nextConfig);
+export default withFacet(nextConfig);

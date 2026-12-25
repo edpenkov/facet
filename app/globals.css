@@ -1,5 +1,5 @@
 @import "tailwindcss" source("..");
-@source not "../tweak";
+@source not "../facet";
 
 @theme {
   --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;

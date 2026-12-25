@@ -1,27 +1,27 @@
-# How Tweak works
+# How Facet works
 
 ```
 click in the browser ─► edits as data ─► preview
                              │
                           Apply
                              ▼
-      .tweak/b-*.json ─► MCP server ─► /tweak in Claude Code ─► source files
+      .facet/b-*.json ─► MCP server ─► /facet in Claude Code ─► source files
 ```
 
 1. In development `loader.cjs` stamps every JSX element with its place in the code: `data-tw="file:line:column"`.
-2. `TweakLayer` starts the editor. It lives in a shadow DOM and shows the site in an iframe, so media queries work for real.
+2. `FacetLayer` starts the editor. It lives in a shadow DOM and shows the site in an iframe, so media queries work for real.
 3. Every change is a plain object in `editor/state.js`. The preview, undo, the Changes tab and Apply are all derived from it.
-4. Apply posts a batch to `/api/tweak`. It becomes a JSON file in `.tweak/`.
-5. `mcp.mjs` hands the batch to Claude Code, which follows `.claude/commands/tweak.md`.
+4. Apply posts a batch to `/api/facet`. It becomes a JSON file in `.facet/`.
+5. `mcp.mjs` hands the batch to Claude Code, which follows `.claude/commands/facet.md`.
 
 ## Folders
 
 | Path | What | In a site |
 | --- | --- | --- |
-| `tweak/` | the tool | full copy, replaced by `tweak update` |
-| `tweak/generated/` | written from the settings on every start | the site's own |
-| `tweak.config.json` | settings of one site | the site's own, never overwritten |
-| `.claude/commands/tweak.md` | rules for Claude | copied, replaced on update |
+| `facet/` | the tool | full copy, replaced by `facet update` |
+| `facet/generated/` | written from the settings on every start | the site's own |
+| `facet.config.json` | settings of one site | the site's own, never overwritten |
+| `.claude/commands/facet.md` | rules for Claude | copied, replaced on update |
 | `bin/` | `init`, `update`, `doctor` | no |
 | `app/`, `components/` | the demo site | no |
 | `test/` | tests | no |
@@ -61,4 +61,4 @@ Sites hold a copy instead of an npm dependency, so their builds and hosting do n
 - **An animation library:** a file in `engines/` with `tracks`, `set`, `sync` and `prepare`, added to `engines/index.js`. If the page has to expose the library, see `gsap.ts` and `generate.mjs`.
 - **A setting:** a default in `config.mjs`. If the editor needs it, pass it through `site.js` in `generate.mjs`.
 - **A step of the installation:** an entry in `steps` in `bin/install.mjs`. `doctor` picks it up by itself.
-- **Another framework:** what depends on Next.js is `next.mjs`, `api.ts`, `TweakLayer.tsx`, `DesignSystem.tsx` and `bin/install.mjs`. The editor, the loader, the inbox and the MCP server do not.
+- **Another framework:** what depends on Next.js is `next.mjs`, `api.ts`, `FacetLayer.tsx`, `DesignSystem.tsx` and `bin/install.mjs`. The editor, the loader, the inbox and the MCP server do not.
