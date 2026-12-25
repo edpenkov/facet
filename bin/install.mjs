@@ -1,4 +1,4 @@
-// Puts the tool into a site. The site gets a full copy of tweak/, so its builds need no access to this repository.
+// Puts the tool into a site. The site gets a full copy of tweak/, so its builds do not depend on this repository.
 // Every step can be repeated safely: it looks first and changes only what is missing.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";

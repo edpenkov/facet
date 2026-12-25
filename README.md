@@ -4,7 +4,7 @@
 
 ## Подключить к сайту
 
-Нужны Node 20.12 или новее, сайт на Next.js с App Router и вход в GitHub (`gh auth login`), потому что репозиторий закрытый. В корне сайта:
+Нужны Node 20.12 или новее и сайт на Next.js с App Router. В корне сайта:
 
 ```bash
 npx git+https://github.com/edpenkov/tweak.git init

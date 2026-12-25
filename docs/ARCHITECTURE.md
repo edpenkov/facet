@@ -26,7 +26,7 @@ click in the browser ─► edits as data ─► preview
 | `app/`, `components/` | the demo site | no |
 | `test/` | tests | no |
 
-Sites hold a copy instead of an npm dependency, so their builds and hosting need no access to this private repository.
+Sites hold a copy instead of an npm dependency, so their builds and hosting do not depend on this repository.
 
 ## Editor
 
