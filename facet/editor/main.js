@@ -19,7 +19,7 @@ import { engines } from "./engines/index.js";
 import { apply, copyPrompt, mountApply, unsent } from "./apply.js";
 import { setToastHost, toast } from "./toast.js";
 import { nameOf } from "./names.js";
-import { iconOf } from "./icons.js";
+import { iconOf, LAYERS, COMPONENT } from "./icons.js";
 import { mountPeek, hidePeek, preparePeek } from "./peek.js";
 import { mountMap, drawMap } from "./map.js";
 import * as sound from "./sound.js";
@@ -80,7 +80,7 @@ function open() {
   mountPeek(shell);
   mountMap(ui.stage);
   mountZoom(ui.stage);
-  shell.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.matches(".primary, .layers button, .compitem button, .wideish, .railbtn, .tw")) sound.play(b.hasAttribute("aria-pressed") ? "on" : "press"); });
+  shell.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.matches(".primary, .layers button, .compitem button, .railbtn, .tw, .twist, .srow")) sound.play(b.hasAttribute("aria-pressed") ? "on" : "press"); });
   // The Next.js badge would sit on top of the layers. It stays visible inside the site.
   document.head.append(h("style", { id: "facet-hide-badge" }, "nextjs-portal{display:none}"));
 
@@ -160,7 +160,10 @@ function drawLeft() {
   const name = rail ? "Unfold the layers" : "Fold the layers into icons";
   const fold = h("button", { type: "button", class: "square railbtn", title: name, "aria-label": name, "aria-expanded": String(!rail), onclick: () => { rail = !rail; try { localStorage.setItem(RAIL, rail ? "1" : ""); } catch {} sound.play(rail ? "close" : "open"); hidePeek(); drawLeft(); } }, icon(rail ? "M6.5 5 9.5 8 6.5 11" : "M9.5 5 6.5 8 9.5 11"));
   shell.classList.toggle("rail", rail);
-  const tabs = h("div", { class: "tabs" }, !rail && segmented({ label: "Left panel", get: () => leftTab, set: (v) => { leftTab = v; drawLeft(); }, options: [{ value: "layers", label: "Layers" }, { value: "components", label: "Components" }] }), fold);
+  const named = (d, text) => h("span", {}, icon(d, 14), text);
+  const names = !rail && segmented({ label: "Left panel", get: () => leftTab, set: (v) => { leftTab = v; drawLeft(); }, options: [{ value: "layers", label: "Layers", icon: named(LAYERS, "Layers") }, { value: "components", label: "Components", icon: named(COMPONENT, "Components") }] });
+  if (names) names.classList.add("names");
+  const tabs = h("div", { class: "tabs" }, names, fold);
   const y = ui.left.scrollTop;
   ui.left.replaceChildren(tabs, frame.ready ? layersPanel(rail ? "layers" : leftTab) : "");
   ui.left.scrollTop = y;

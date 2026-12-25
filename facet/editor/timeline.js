@@ -11,7 +11,7 @@ import { FAMILIES, parse, build, toCss, bezier } from "./engines/ease.js";
 
 const SNAP = 10, HOLD = 1400; // how long the end of a motion stays in view
 let host, tracks = [], activeId = null, session = null, time = 0, raf = 0, playing = false, looping = false, sig = "", stale = false, px = 1;
-let ruler, head, rowsEl, playBtn, easeBox, clock, body, mini, foldBtn, loopBtn, unfolded = false;
+let ruler, head, rowsEl, playBtn, easeBox, clock, body, mini, loopBtn, unfolded = false;
 const PLAY = "M5.5 4v8l6-4z", PAUSE = "M5 4h2v8H5zM9 4h2v8H9z", KEY = "facet:timeline";
 
 export const tracksFor = (el) => {
@@ -28,9 +28,8 @@ export function mountTimeline(el) {
   loopBtn = h("button", { type: "button", class: "square", title: "Loop", "aria-label": "Loop", "aria-pressed": String(looping), onclick: () => { looping = !looping; loopBtn.setAttribute("aria-pressed", String(looping)); } }, icon("M4 9.5V7a2.5 2.5 0 0 1 2.5-2.5H13M11 2.5l2 2-2 2M12 6.5V9a2.5 2.5 0 0 1-2.5 2.5H3M5 13.5l-2-2 2-2"));
   clock = h("output", { title: "Now and total, in seconds" });
   mini = h("div", { class: "mini", onpointerdown: (e) => { if (!tracks.length) return; const box = mini.getBoundingClientRect(); scrub(e, (x) => ((x - box.left) / box.width) * total()); } });
-  foldBtn = h("button", { type: "button", class: "square wideish", onclick: () => setUnfolded(!unfolded) }, "Timeline", icon("M5 9.5 8 6.5 11 9.5"));
   body = h("div", { class: "tlbody" });
-  host.replaceChildren(h("div", { class: "tlbar" }, playBtn, loopBtn, clock, mini, foldBtn), body);
+  host.replaceChildren(h("div", { class: "tlbar", title: "Double click to fold or unfold the timeline", ondblclick: (e) => { if (e.target.closest("button")) return; stop(); time = 0; drawHead(); setUnfolded(!unfolded); } }, playBtn, loopBtn, clock, mini), body);
   setUnfolded(sessionStorage.getItem(KEY) === "1", true);
   renderTimeline();
 }
@@ -39,7 +38,6 @@ export function setUnfolded(on, quiet = false) {
   unfolded = on;
   sessionStorage.setItem(KEY, on ? "1" : "");
   host.classList.toggle("open", on); body.inert = !on;
-  foldBtn.setAttribute("aria-expanded", String(on)); foldBtn.title = on ? "Fold the timeline" : "Unfold the timeline";
   if (on) requestAnimationFrame(refresh);
 }
 export const hasMotion = () => tracks.length > 0;

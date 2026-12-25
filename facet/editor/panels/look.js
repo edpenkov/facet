@@ -5,6 +5,7 @@ import { sel, setStyle, styleOf, px } from "../target.js";
 import { insideList } from "../inside.js";
 import { play } from "../sound.js";
 import { toHex, withAlpha, colorField } from "../color.js";
+import { mix } from "../swatches.js";
 
 const CLEAR = "rgba(0, 0, 0, 0)", SIDES = ["top", "right", "bottom", "left"];
 const edited = (prop) => state.all().filter((e) => e.kind === "style" && e.prop === prop && e.tw === sel.tw && (e.scope === "all" || e.index === sel.index) && (e.screen === "both" || e.screen === frame.mode));
@@ -13,8 +14,8 @@ const checker = () => icon("M2 2h4v4H2zM6 6h4v4H6zM2 10h4v4H2zM10 2h4v4h-4zM10 1
 
 /** One colour: swatch, value, opacity and, where it can be taken away, a square that hides it. */
 function tint({ name, prop, get, set, shown, toggle, extra }) {
-  const main = edits(colorField({ title: name, get, set }), prop);
-  const alpha = numberField({ label: checker(), title: `${name} opacity`, unit: "%", min: 0, max: 100, range: [0, 100], digits: 0, get: () => toHex(get()).alpha * 100, set: (v) => set(withAlpha(toHex(get()).hex, v / 100)) });
+  const main = edits(colorField({ title: name, get, set, prop, of: () => sel.el }), prop);
+  const alpha = numberField({ label: checker(), title: `${name} opacity`, unit: "%", min: 0, max: 100, range: [0, 100], digits: 0, get: () => toHex(get()).alpha * 100, set: (v) => { const own = main.link(); set(own ? mix(own, v / 100) : withAlpha(toHex(get()).hex, v / 100)); } });
   const eye = toggle && h("button", { type: "button", class: "eye", onclick: () => { play("on"); toggle(); } }, h("i"));
   const el = h("div", { class: `tint${toggle ? "" : " fixed"}` }, main, alpha, eye);
   el.open = main.open;

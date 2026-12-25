@@ -33,6 +33,7 @@ Loop until the designer stops you:
 ## Writing it
 
 - Use the style system the file already uses. In Tailwind, pick the standard class if it matches exactly, otherwise an arbitrary value such as `leading-[1.35]`. Do not round to a nearby token without asking.
+- A colour given as `var(--name)` is one of the site's own colours, chosen by name: write the variable, or its Tailwind class such as `text-ink`, never the plain value. `color-mix(in srgb, var(--name) 50%, transparent)` is the same colour at that opacity, `text-ink/50` in Tailwind.
 - Replace the old class instead of stacking a second one on top.
 - `width` and `height` were dragged on one screen width. If the element was fluid, keep it fluid: `max-width`, a percentage or `aspect-ratio` that gives the same size there, so that it does not overflow on narrower screens.
 - `left`, `right`, `top`, `bottom` come from moving the element. For an absolute one change only the sides the file already uses. For the rest prefer the alignment or margin the layout already has, if it gives the same place.

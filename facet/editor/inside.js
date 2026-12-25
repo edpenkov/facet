@@ -92,7 +92,7 @@ export function insideList(kind) {
       const me = nameOf(x.el), b = h("button", { type: "button", class: `inrow${me.comp ? " comp" : ""}`, title: `Select this element, ${x.depth} deep inside`, style: { paddingLeft: `${4 + (x.depth - 1) * 8}px` }, onclick: () => { overlay.hover(null); selectEl(x.el); }, onpointerenter: () => overlay.hover(x.el), onpointerleave: () => overlay.hover(null) },
         iconOf(x.el, me.comp), h("b", {}, me.name), x.count > 1 && h("small", {}, `×${x.count}`));
       const group = (box, name) => { const own = x.fields.filter((f) => f.box === box); return own.length > 0 && h("div", { class: "infields" }, h("span", {}, name), h("div", {}, own.map((f) => spaceField(x.el, f)))); };
-      const row = h("div", { class: x.fields ? "inspace" : "incolor" }, b, ...(x.fields ? [group("margin", "Margin"), group("padding", "Padding")] : [colorField({ title: `${me.name} ${kind === "color" ? "text" : "fill"}`, get: () => (x.el.isConnected ? css(x.el).getPropertyValue(kind) : ""), set: (v) => setStyle({ [kind]: v }, {}, x.el) })]));
+      const row = h("div", { class: x.fields ? "inspace" : "incolor" }, b, ...(x.fields ? [group("margin", "Margin"), group("padding", "Padding")] : [colorField({ title: `${me.name} ${kind === "color" ? "text" : "fill"}`, get: () => (x.el.isConnected ? css(x.el).getPropertyValue(kind) : ""), set: (v) => setStyle({ [kind]: v }, {}, x.el), prop: kind, of: () => x.el })]));
       row.target = x.el;
       return row;
     }), ...(rest > 0 ? [h("button", { type: "button", class: "quiet", onclick: () => { open.has(kind) ? open.delete(kind) : open.add(kind); el.sync(); } }, open.has(kind) ? "Show less" : `Show ${rest} more`)] : []));

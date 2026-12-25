@@ -49,7 +49,7 @@ const engines = (gsap) => HEAD + (gsap
 export function generate(root) {
   const c = load(root);
   const files = {
-    "site.js": `${HEAD}export const site = ${JSON.stringify({ breakpoint: c.breakpoint, desktop: c.desktop, mobile: c.mobile })};\n`,
+    "site.js": `${HEAD}export const site = ${JSON.stringify({ breakpoint: c.breakpoint, desktop: c.desktop, mobile: c.mobile, color: c.tokens.color })};\n`,
     "engines.ts": engines(usesGsap(root)),
     "registry.ts": registry(scan(root, c.components)),
   };

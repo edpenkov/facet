@@ -14,6 +14,8 @@ const PATHS = {
   section: "M1.5 2.5h11v9h-11zM1.5 5.5h11",
   block: "M1.5 2.5h11v9h-11zM5.5 2.5v9",
 };
+/** Stacked sheets for the Layers tab, the same diamond as on a component for the other one. */
+export const LAYERS = "M7 2 12.5 5 7 8 1.5 5zM1.5 8 7 11 12.5 8", COMPONENT = PATHS.component;
 const KIND = { img: "image", picture: "image", source: "image", video: "video", a: "link", button: "button", ul: "list", ol: "list", li: "item", input: "input", textarea: "input", select: "input", svg: "icon", path: "icon", section: "section", header: "section", footer: "section", main: "section", nav: "section", article: "section", aside: "section" };
 
 export function iconOf(el, comp) {

@@ -12,7 +12,7 @@ export function mountZoom(el) {
   const step = (k) => () => zoomTo(frame.zoom * k);
   chip = h("b");
   const track = h("div", { class: "zoomtrack", title: "Drag to zoom, double click for 100%", ondblclick: () => zoomTo(1), onpointerdown: (e) => { const r = track.getBoundingClientRect(), at = (m) => zoomTo(MAX * (MIN / MAX) ** Math.min(1, Math.max(0, (m.clientY - r.top) / r.height))); let moved = false; drag(e, (dx, dy, m) => { if (moved || Math.abs(dy) > 2) { moved = true; at(m); } }); } }, chip);
-  bar = h("div", { class: "zoom", role: "group", "aria-label": "Zoom" }, h("button", { type: "button", title: "Zoom in", "aria-label": "Zoom in", onclick: step(1.25) }, icon("M8 4v8M4 8h8")), track, h("button", { type: "button", title: "Zoom out", "aria-label": "Zoom out", onclick: step(0.8) }, icon("M4 8h8")));
+  bar = h("div", { class: "zoom", role: "group", "aria-label": "Zoom" }, h("button", { type: "button", class: "usual", title: "Back to the usual view", onclick: () => zoomTo(1) }, "100%"), h("button", { type: "button", title: "Zoom in", "aria-label": "Zoom in", onclick: step(1.25) }, icon("M8 4v8M4 8h8")), track, h("button", { type: "button", title: "Zoom out", "aria-label": "Zoom out", onclick: step(0.8) }, icon("M4 8h8")));
   ruler = h("canvas", { class: "ruling", "aria-hidden": "true", onpointermove: (e) => { over = e.clientY - ruler.getBoundingClientRect().top; }, onpointerleave: () => { over = null; } });
   tip = h("b"); line = h("div", { class: "rulerline", "aria-hidden": "true" }, tip);
   stage.append(ruler, line, bar);

@@ -8,6 +8,7 @@ import * as store from "../facet/store.mjs";
 import { moduleClass } from "../facet/editor/names.js";
 import { unsent } from "../facet/editor/apply.js";
 import { weightsIn } from "../facet/editor/fonts.js";
+import { tree, labelOf } from "../facet/editor/swatches.js";
 import { toText } from "../facet/editor/picks.js";
 import { parse, build, bezier, FAMILIES } from "../facet/editor/engines/ease.js";
 const { tag } = createRequire(import.meta.url)("../facet/loader.cjs");
@@ -65,4 +66,11 @@ test("apply sends each edit once", () => {
   const a = { key: "a", to: "8px" }, b = { key: "b", to: "2px" };
   assert.deepEqual(unsent([a, b], [{ sent: { a: "8px" } }]), [b]);
   assert.deepEqual(unsent([a], [{ sent: { a: "8px" } }, { sent: { a: "9px" } }]), [a]);
+});
+
+test("site colours nest by name", () => {
+  const show = (list) => list.map((n) => [n.label, n.name, ...(n.kids.length ? [show(n.kids)] : [])]);
+  assert.deepEqual(show(tree(["--line", "--home-ink", "--home-ink-soft", "--home-alert-bg"], "home")), [["home", null, [["ink", "--home-ink", [["soft", "--home-ink-soft"]]], ["alert bg", "--home-alert-bg"]]], ["line", "--line"]]);
+  assert.deepEqual(show(tree(["--color-ink", "--color-mist"])), [["ink", "--color-ink"], ["mist", "--color-mist"]]);
+  assert.equal(labelOf("--color-ink-soft"), "ink soft");
 });

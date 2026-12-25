@@ -62,6 +62,8 @@ Put a `.mcp.json` there with the full path to the site's `facet/mcp.mjs` and `"e
 | Correct a change you made | click its line in **Changes** to go to its field |
 | Change any number | drag its label or use the arrow keys, Shift makes steps 10 times bigger |
 | Change the font weight | the list next to the size shows only the weights the font has |
+| Choose one of the site's colours | click the name of the colour or its swatch, the list is above the picker |
+| Unfold the timeline | double click the bar at the bottom |
 | Play an animation | Space while the timeline is open |
 | Undo / redo | Cmd+Z / Cmd+Shift+Z, also from the fields of the panel |
 

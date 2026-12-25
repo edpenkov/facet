@@ -43,7 +43,8 @@ Sites hold a copy instead of an npm dependency, so their builds and hosting do n
 | `apply.js` | grouping edits, sending, following the batch |
 | `picks.js`, `tray.js` | dragging elements into a chat. `LIST = true` brings back the list with comments |
 | `place.js` | size and place of the selected element: handles, moving, the Position fields |
-| `picker.js` | the colour picker |
+| `picker.js` | the colour picker, with the list of the site's colours on top |
+| `swatches.js` | the site's own colours: which variables are colours and which one an element uses |
 | `zoom.js` | zoom of the page and the ruler on the right |
 | `peek.js` | the small picture next to a name in Layers and Components, and the moving one while the timeline plays |
 | `map.js` | the small map of the page, scrolls by dragging |
