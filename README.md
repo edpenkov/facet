@@ -90,3 +90,7 @@ A component appears on the `/design-system` page with a preview when `Name.examp
 - Editing the keyframes themselves. You can change the start, the length and the easing.
 - More than one breakpoint per site.
 - Sites that do not use Next.js.
+
+## License
+
+[MIT](LICENSE)

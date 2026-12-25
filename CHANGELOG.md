@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The repository is public, and everything in it is in English.
+- MIT license.
 
 ## 0.2.0 - 2026-12-24
 

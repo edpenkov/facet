@@ -1,6 +1,7 @@
 {
   "name": "tweak",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "version": "0.2.0",
   "description": "Visual editor for your own Next.js sites. Claude Code writes the changes into the code.",
