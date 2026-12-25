@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.3.1 - 2026-12-24
+
+- The last traces of the old name are gone. The demo runs on port 3001 from `.claude/launch.json`.
+
 ## 0.3.0 - 2026-12-24
 
 - Tweak is now called Facet: Front-end AI Canvas for Editing and Tuning. The command is `/facet`, the folder `facet/`, the settings `facet.config.json`, the wrapper `withFacet`, the component `FacetLayer` and the variable `FACET_ROOT`. A site that has Tweak needs these names replaced by hand before the next `update`.

@@ -50,7 +50,7 @@ export function settle(sent) {
   emit();
 }
 export function restore() {
-  try { edits = JSON.parse(sessionStorage.getItem(KEY + location.pathname) || sessionStorage.getItem("tweak:edits" + location.pathname)) || {}; } catch { edits = {}; }
+  try { edits = JSON.parse(sessionStorage.getItem(KEY + location.pathname)) || {}; } catch { edits = {}; }
 }
 /** Drop edits whose element no longer matches the code. */
 export function prune(ok) {
