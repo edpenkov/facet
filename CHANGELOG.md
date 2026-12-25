@@ -19,8 +19,15 @@
 - Own colour picker with shade, hue, opacity and the colours of the site. Fill and the new Stroke can be added with a plus and hidden with a square.
 - Zoom with Ctrl or Cmd and the wheel, or with a pinch, from 10% to 400%. While zoomed there is a zoom control and a ruler in page pixels on the right. A 100% button above the plus brings back the usual view, and at 100% both are gone.
 - A colour that comes from the site's CSS variables is shown by its name. Above the picker there is a list of all colours that work in this place, nested like layers. The opacity of a named colour can change without losing the name.
-- Number fields show only a line for the value, without dots.
+- Number fields show the place of the value with two small triangles, above and below.
 - Pointing at something on the page lights its layer like a selected one.
+- No lines between the panels, the bars and the page, only blocks on black.
+- Drag the edge of a side panel to make it wider, double click for the usual width. Layers pulled very narrow fold into icons.
+- Pull the timeline up to open it. It opens as high as its tracks need, and the easing curve always fits.
+- Easing handles go much further out and always stay in view. The curve is drawn smaller when it needs the room.
+- A circle marks the layers that have changes. On a folded layer an empty circle says that the changes are inside.
+- Pointing at the name Layers slides out All and Current. Current lists only the selected layer, its parents and what is inside.
+- The field for a request in words is gone from Layout. Drag the element into the chat instead.
 - Layers and Components are now an icon with a name, divided by a slash.
 - Clearer text and even colours in the whole editor.
 - The path to the selected element shows all its parents, with icons, joined by a line. Pointing at one frames it on the page, a click selects it.

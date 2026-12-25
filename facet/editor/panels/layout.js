@@ -1,7 +1,5 @@
-import { edits, h, part, section, row, numberField, segmented, icon } from "../ui.js";
+import { edits, h, section, row, numberField, segmented, icon } from "../ui.js";
 import { sel, setStyle, styleOf, px } from "../target.js";
-import * as state from "../state.js";
-import { makeEdit } from "../target.js";
 
 export const layoutKind = () => { const d = styleOf().display; return /flex/.test(d) ? `flex-${styleOf().flexDirection}` : /grid/.test(d) ? "grid" : "block"; };
 const gap = (axis) => edits(numberField({ label: axis === "row" ? "Row gap" : axis === "column" ? "Col gap" : "Gap", min: 0, range: [0, 160], get: () => px(`${axis === "both" ? "column" : axis}-gap`), set: (v) => setStyle(axis === "both" ? { "row-gap": `${v}px`, "column-gap": `${v}px` } : { [`${axis}-gap`]: `${v}px` }) }), ...(axis === "both" ? ["row-gap", "column-gap"] : [`${axis}-gap`]));
@@ -30,25 +28,5 @@ export function layoutPanel() {
       h("div", { class: "align" }, matrix(), h("div", { class: "stack" }, gap("both"),
         segmented({ label: "Distribute", get: () => (styleOf().justifyContent === "space-between" ? "b" : "p"), set: (v) => setStyle({ "justify-content": v === "b" ? "space-between" : "flex-start" }), options: [{ value: "p", label: "Packed" }, { value: "b", label: "Spread" }] }))));
   }
-  return section("Layout", ...body, part("Ask Claude"), note());
-}
-
-/** Structure changes are not CSS, so they go to the agent in words. */
-let editing = null;
-export const editNote = (e) => { editing = e; };
-function note() {
-  if (editing?.tw !== sel.tw) editing = null;
-  const input = h("textarea", { rows: 3, placeholder: "Change the structure in words, e.g. move the time below the title" });
-  input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); add(); } });
-  const add = () => {
-    const text = input.value.trim();
-    if (!text) return;
-    const e = makeEdit(sel.el, "note", text, "");
-    const old = editing; editing = null; btn.textContent = "Add request";
-    if (old) state.put({ ...old, to: text }); else state.put({ ...e, kind: "note", screen: sel.screen === "auto" ? "both" : sel.screen, key: `n|${e.tw}|${Date.now()}` });
-    input.value = "";
-  };
-  const btn = h("button", { type: "button", class: "ghost", onclick: add }, editing ? "Update request" : "Add request");
-  if (editing) input.value = editing.to;
-  return edits(h("div", { class: "note" }, input, btn), "note");
+  return body.length ? section("Layout", ...body) : null;
 }

@@ -45,6 +45,7 @@ Sites hold a copy instead of an npm dependency, so their builds and hosting do n
 | `place.js` | size and place of the selected element: handles, moving, the Position fields |
 | `picker.js` | the colour picker, with the list of the site's colours on top |
 | `swatches.js` | the site's own colours: which variables are colours and which one an element uses |
+| `resize.js` | pulling the side panels wider, their widths are kept in the browser |
 | `zoom.js` | zoom of the page and the ruler on the right |
 | `peek.js` | the small picture next to a name in Layers and Components, and the moving one while the timeline plays |
 | `map.js` | the small map of the page, scrolls by dragging |
@@ -57,7 +58,7 @@ Sites hold a copy instead of an npm dependency, so their builds and hosting do n
 ## One edit
 
 ```js
-{ key, kind: "style" | "motion" | "note", tw, prop, from, to,
+{ key, kind: "style" | "motion", tw, prop, from, to,
   scope: "all" | "one", index, count, screen: "both" | "desktop" | "mobile" }
 ```
 

@@ -22,10 +22,9 @@ export function unsent(edits = state.all(), batches = queue) {
 export function serialize(edits = state.all()) {
   const out = new Map();
   for (const e of edits) {
-    const k = [e.kind, e.tw, e.scope, e.scope === "one" ? e.index : "", e.screen, e.group || "", e.kind === "note" ? e.key : "", e.engine || ""].join("|");
-    if (!out.has(k)) out.set(k, { kind: e.kind, source: e.tw.split("#")[0], ...(e.tw.includes("#") ? { passedClass: e.tw.split("#")[1] } : {}), component: e.component, tag: e.tag, className: e.className, text: e.text, scope: e.scope, ...(e.scope === "one" ? { instance: e.index + 1 } : {}), count: e.count, screen: e.screen, ...(e.engine ? { engine: e.engine } : {}), ...(e.vars ? { vars: e.vars } : {}), ...(e.track ? { track: e.track } : {}), ...(e.kind === "note" ? { request: e.to } : { changes: {} }) });
+    const k = [e.kind, e.tw, e.scope, e.scope === "one" ? e.index : "", e.screen, e.group || "", e.engine || ""].join("|");
+    if (!out.has(k)) out.set(k, { kind: e.kind, source: e.tw.split("#")[0], ...(e.tw.includes("#") ? { passedClass: e.tw.split("#")[1] } : {}), component: e.component, tag: e.tag, className: e.className, text: e.text, scope: e.scope, ...(e.scope === "one" ? { instance: e.index + 1 } : {}), count: e.count, screen: e.screen, ...(e.engine ? { engine: e.engine } : {}), ...(e.vars ? { vars: e.vars } : {}), ...(e.track ? { track: e.track } : {}), changes: {} });
     const g = out.get(k);
-    if (e.kind === "note") continue;
     const ms = e.engine === "gsap" && e.prop !== "ease", v = (x) => (ms ? `${Number(x) / 1000}s` : x);
     g.changes[e.prop] = { from: v(e.from), to: v(e.to) };
     if (e.googleFont) g.googleFont = e.googleFont;

@@ -10,17 +10,18 @@ import { mountMove } from "./place.js";
 import { mountZoom, zoomIn, resetZoom } from "./zoom.js";
 import { closeTint } from "./picker.js";
 import { spacingPanel, linkFor } from "./panels/spacing.js";
-import { layoutPanel, layoutKind, editNote } from "./panels/layout.js";
+import { layoutPanel, layoutKind } from "./panels/layout.js";
 import { lookPanel } from "./panels/look.js";
 import { changesPanel } from "./panels/changes.js";
-import { layersPanel, pointAt } from "./panels/layers.js";
-import { motionControl, mountTimeline, renderTimeline, setUnfolded, hasMotion, tracksFor, stop, toggle } from "./timeline.js";
+import { layersPanel, pointAt, layerView, setLayerView } from "./panels/layers.js";
+import { motionControl, mountTimeline, timelineEdge, renderTimeline, setUnfolded, hasMotion, tracksFor, stop, toggle } from "./timeline.js";
 import { engines } from "./engines/index.js";
 import { apply, copyPrompt, mountApply, unsent } from "./apply.js";
 import { setToastHost, toast } from "./toast.js";
 import { nameOf } from "./names.js";
 import { iconOf, LAYERS, COMPONENT } from "./icons.js";
 import { mountPeek, hidePeek, preparePeek } from "./peek.js";
+import { mountResize } from "./resize.js";
 import { mountMap, drawMap } from "./map.js";
 import * as sound from "./sound.js";
 import * as picks from "./picks.js";
@@ -79,6 +80,7 @@ function open() {
   shell = h("div", { class: "shell" }, ui.top, ui.left, ui.stage, ui.right, ui.bottom);
   root.append(shell);
   mountPeek(shell);
+  mountResize(shell, { is: () => rail, set: setRail });
   mountMap(ui.stage);
   mountZoom(ui.stage);
   shell.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.matches(".primary, .layers button, .compitem button, .railbtn, .tw, .twist, .srow")) sound.play(b.hasAttribute("aria-pressed") ? "on" : "press"); });
@@ -86,7 +88,7 @@ function open() {
   document.head.append(h("style", { id: "facet-hide-badge" }, "nextjs-portal{display:none}"));
 
   setToastHost(ui.stage);
-  mountTimeline(ui.bottom);
+  mountTimeline(ui.bottom); shell.append(timelineEdge());
   mountApply(ui.card, () => reload());
   frame.el.addEventListener("load", attach);
   ro = new ResizeObserver(resize); ro.observe(ui.stage);
@@ -158,16 +160,38 @@ function changed() {
 }
 const signature = () => (sel.el?.isConnected ? [tab, sel.tw, sel.index, sel.scope, frame.mode, layoutKind(), tracksFor(sel.el).length].join("|") : tab);
 
-function drawLeft() {
+function setRail(on) {
+  if (on === rail) return;
+  rail = on;
+  try { localStorage.setItem(RAIL, rail ? "1" : ""); } catch {}
+  sound.play(rail ? "close" : "open"); hidePeek(); drawLeft();
+}
+/** The head of the left side. It stays the same element while layers are redrawn, so that what slides out under the pointer does not jump. */
+function leftHead() {
+  const key = `${rail}|${leftTab}`;
+  if (ui.head?.key === key && ui.head.parentNode === ui.left) return ui.head;
   const name = rail ? "Unfold the layers" : "Fold the layers into icons";
-  const fold = h("button", { type: "button", class: "square railbtn", title: name, "aria-label": name, "aria-expanded": String(!rail), onclick: () => { rail = !rail; try { localStorage.setItem(RAIL, rail ? "1" : ""); } catch {} sound.play(rail ? "close" : "open"); hidePeek(); drawLeft(); } }, icon(rail ? "M6.5 5 9.5 8 6.5 11" : "M9.5 5 6.5 8 9.5 11"));
-  shell.classList.toggle("rail", rail);
-  const named = (d, text) => h("span", {}, icon(d, 14), text);
+  const fold = h("button", { type: "button", class: "square railbtn", title: name, "aria-label": name, "aria-expanded": String(!rail), onclick: () => setRail(!rail) }, icon(rail ? "M6.5 5 9.5 8 6.5 11" : "M9.5 5 6.5 8 9.5 11"));
+  const named = (d, text) => h("span", {}, icon(d, 14), h("b", {}, text));
   const names = !rail && segmented({ label: "Left panel", get: () => leftTab, set: (v) => { leftTab = v; drawLeft(); }, options: [{ value: "layers", label: "Layers", icon: named(LAYERS, "Layers") }, { value: "components", label: "Components", icon: named(COMPONENT, "Components") }] });
-  if (names) names.classList.add("names");
-  const tabs = h("div", { class: "tabs" }, names, fold);
+  if (names) {
+    names.classList.add("names");
+    if (leftTab === "layers") {
+      const mark = () => names.classList.toggle("only", layerView() === "current");
+      const view = segmented({ label: "Which layers", get: layerView, set: (v) => { setLayerView(v); view.sync(); mark(); listed = null; drawLeft(); }, options: [{ value: "all", label: "All", title: "All layers of the page" }, { value: "current", label: "Current", title: "Only the selected layer, its parents and what is inside" }] });
+      view.classList.add("view"); names.classList.add("sliding"); mark();
+      names.firstElementChild.after(view);
+    }
+  }
+  ui.head = h("div", { class: "tabs" }, names, fold);
+  ui.head.key = key;
+  return ui.head;
+}
+function drawLeft() {
+  shell.classList.toggle("rail", rail);
+  const head = leftHead(), body = frame.ready ? layersPanel(rail ? "layers" : leftTab) : "";
   const y = ui.left.scrollTop;
-  ui.left.replaceChildren(tabs, frame.ready ? layersPanel(rail ? "layers" : leftTab) : "");
+  if (head.parentNode === ui.left) { while (head.nextSibling) head.nextSibling.remove(); ui.left.append(body); } else ui.left.replaceChildren(head, body);
   ui.left.scrollTop = y;
   drawMap();
   preparePeek();
@@ -179,19 +203,19 @@ function drawLeft() {
 function goTo(e) {
   const el = same(e.tw)[e.index] || same(e.tw)[0];
   if (!el) return toast("This element is not on the page right now.");
-  const motion = !!e.engine, note = e.kind === "note";
+  const motion = !!e.engine;
   if (mode !== "edit") setMode("edit");
   if (e.screen !== "both" && frame.mode !== e.screen) setSize(e.screen);
-  if (note) editNote(e); else if (!motion) linkFor(e);
+  if (!motion) linkFor(e);
   tab = "design";
   selectEl(el);
   sel.screen = "auto";
-  if (note ? e.screen !== "both" : screenFor(e.prop) !== e.screen) sel.screen = e.screen;
+  if (screenFor(e.prop) !== e.screen) sel.screen = e.screen;
   setScope(e.scope);
   if (motion) setUnfolded(true);
   el.scrollIntoView({ block: "center" });
   // Switching the screen redraws the panel a frame later.
-  setTimeout(() => { const c = shell && (motion ? motionControl(e) : controlFor(ui.right, note ? "note" : e.prop)); if (c) focusControl(c); }, 80);
+  setTimeout(() => { const c = shell && (motion ? motionControl(e) : controlFor(ui.right, e.prop)); if (c) focusControl(c); }, 80);
 }
 
 function drawRight() {

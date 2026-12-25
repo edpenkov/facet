@@ -41,7 +41,6 @@ Loop until the designer stops you:
 - `display` to `none`: the designer hid this element. Hide it the way the file hides others, on the given screens. Do not delete it.
 - Fonts: load a new family with `next/font` in the layout and expose it as a CSS variable. Do not add a `<link>` tag.
 - `engine: "css"`: edit the transition or the animation shorthand. `engine: "gsap"`: edit the tween that matches `vars` in the component file. For a `cubic-bezier(...)` ease in GSAP use the `CustomEase` plugin.
-- `kind: "note"` is a request in words, usually about structure. Do it as asked.
 - Touch nothing the batch does not mention.
 
 ## Asking

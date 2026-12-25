@@ -40,7 +40,7 @@ export function drag(e, onMove, onEnd) {
   el.addEventListener("pointercancel", up);
 }
 
-/** Number with a dot scale behind it. Drag anywhere to change it, click to type. */
+/** Number with two small marks for its place between the limits. Drag anywhere to change it, click to type. */
 export function numberField({ label, title, get, set, step = 1, min = -Infinity, max = Infinity, range = [min, max], unit = "", digits = 2 }) {
   const input = h("input", { class: "num", "aria-label": title || label, spellcheck: "false" });
   const [lo, hi] = range, ruled = Number.isFinite(lo) && Number.isFinite(hi);
@@ -49,7 +49,7 @@ export function numberField({ label, title, get, set, step = 1, min = -Infinity,
   const clamp = (n) => round(Math.min(max, Math.max(min, n)), digits);
   const gauge = () => {
     const v = get(), part = v == null || !ruled ? 0 : Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
-    if (scale) scale.style.width = `${part * 100}%`;
+    if (scale) scale.style.left = `calc(4px + (100% - 8px) * ${part})`;
     // Dim zeros in front keep the digits in one place while a value runs.
     zeros.textContent = ruled && v >= 0 ? "0".repeat(Math.max(0, String(Math.trunc(hi)).length - String(Math.trunc(v)).length)) : "";
     rest.textContent = input.value;

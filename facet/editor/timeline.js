@@ -9,6 +9,7 @@ import { play } from "./sound.js";
 import { livePeek, hidePeek } from "./peek.js";
 import { FAMILIES, parse, build, toCss, bezier } from "./engines/ease.js";
 
+const BAR = 40, EASE = 246, ROW = 39; // heights of the bar, of the easing side with its curve, and of one track
 const SNAP = 10, HOLD = 1400; // how long the end of a motion stays in view
 let host, tracks = [], activeId = null, session = null, time = 0, raf = 0, playing = false, looping = false, sig = "", stale = false, px = 1;
 let ruler, head, rowsEl, playBtn, easeBox, clock, body, mini, loopBtn, unfolded = false;
@@ -29,16 +30,49 @@ export function mountTimeline(el) {
   clock = h("output", { title: "Now and total, in seconds" });
   mini = h("div", { class: "mini", onpointerdown: (e) => { if (!tracks.length) return; const box = mini.getBoundingClientRect(); scrub(e, (x) => ((x - box.left) / box.width) * total()); } });
   body = h("div", { class: "tlbody" });
-  host.replaceChildren(h("div", { class: "tlbar", title: "Double click to fold or unfold the timeline", ondblclick: (e) => { if (e.target.closest("button")) return; stop(); time = 0; drawHead(); setUnfolded(!unfolded); } }, playBtn, loopBtn, clock, mini), body);
+  host.replaceChildren(h("div", { class: "tlbar", title: "Double click to fold or unfold the timeline", ondblclick: (e) => { if (!e.target.closest("button")) flip(); } }, playBtn, loopBtn, clock, mini), body);
   setUnfolded(sessionStorage.getItem(KEY) === "1", true);
   renderTimeline();
 }
 export function setUnfolded(on, quiet = false) {
   if (!quiet && on !== unfolded) play(on ? "open" : "close");
+  if (on !== unfolded) wanted = null;
   unfolded = on;
   sessionStorage.setItem(KEY, on ? "1" : "");
   host.classList.toggle("open", on); body.inert = !on;
+  sizeUp();
   if (on) requestAnimationFrame(refresh);
+}
+/** As high as the tracks need, but the curve always fits. Pulled by hand it stays lower, never higher than what there is to show. */
+let wanted = null, pulling = false;
+function limits() {
+  const most = Math.round(innerHeight * 0.65), min = Math.min(most, BAR + EASE);
+  return { min, max: Math.min(most, Math.max(min, BAR + 33 + tracks.length * ROW)) };
+}
+function sizeUp() {
+  if (pulling || !host) return;
+  const { min, max } = limits();
+  host.style.height = unfolded ? `${Math.max(min, Math.min(max, wanted ?? max))}px` : "";
+}
+const flip = () => { stop(); time = 0; drawHead(); setUnfolded(!unfolded); };
+/** The upper edge: pull it up to open the timeline, down to close it. */
+export function timelineEdge() {
+  return h("div", { class: "pull up", title: "Drag to open or resize the timeline", ondblclick: flip, onpointerdown: (e) => {
+    const from = host.offsetHeight, { min, max } = limits(), shell = host.parentNode;
+    let now = from;
+    drag(e, (_, dy) => {
+      if (!pulling && Math.abs(dy) < 3) return;
+      pulling = true; shell.classList.add("pulling");
+      now = Math.max(BAR, Math.min(max, from - dy));
+      if (!unfolded && now > BAR) setUnfolded(true);
+      host.style.height = `${now}px`;
+    }, () => {
+      if (!pulling) return;
+      pulling = false; shell.classList.remove("pulling");
+      wanted = now >= max - 2 || now < min ? null : now;
+      if (now < BAR + (min - BAR) / 3) setUnfolded(false); else sizeUp();
+    });
+  } });
 }
 export const hasMotion = () => tracks.length > 0;
 let notch = -1;
@@ -102,13 +136,14 @@ export function renderTimeline() {
 function blank(text) {
   head = null;
   body.replaceChildren(h("p", { class: "empty" }, `${text}.`)); mini.replaceChildren(h("span", { class: "hint" }, text));
+  sizeUp();
   playBtn.disabled = true; mini.classList.remove("live"); drawHead();
 }
 function layout() {
   head = null;
   if (!tracks.length) {
     blank("No motion here yet");
-    body.replaceChildren(h("p", { class: "empty" }, "No motion on this element yet. Add a request in the Layout panel, for example: lift the card on hover."));
+    body.replaceChildren(h("p", { class: "empty" }, "No motion on this element yet. To add some, drag the element into the chat and ask for it."));
     return;
   }
   if (!tracks.some((t) => t.id === activeId)) activeId = tracks[0].id;
@@ -155,7 +190,7 @@ export function motionControl(e) {
 
 function refresh() {
   if (!head) return drawHead();
-  drawMini();
+  sizeUp(); drawMini();
   const lane = rowsEl.querySelector(".lane"), w = lane?.clientWidth || 400;
   const dragging = host.querySelector(".bar:active"); // keep the scale still while a bar moves
   if (!dragging) px = (w - 24) / (total() * 1.1);
@@ -185,24 +220,38 @@ function easePanel() {
     h("div", { class: "row" }, dir, edits(fam, "ease")), curve(now, set));
 }
 
+/** The curve is drawn smaller when it swings far out. A handle that is further away than there is room stays inside, on its own line. */
 function curve(now, set) {
-  const W = 220, H = 136, m = 40, X = (x) => 10 + x * (W - 20), Y = (y) => H - m - y * (H - 2 * m);
-  const path = h("path", { class: "c" }), l1 = h("line"), l2 = h("line");
+  const W = 220, H = 136, UNIT = 56, IN = 8, FAR = [-3, 4], wide = W - 20;
+  let unit = UNIT, base = H - 40;
+  const X = (x) => 10 + x * wide, Y = (y) => base - y * unit;
+  const path = h("path", { class: "c" }), l1 = h("line"), l2 = h("line"), floor = h("line", { class: "ax" }), roof = h("line", { class: "ax" });
   const svg = h("svg", { viewBox: `0 0 ${W} ${H}`, class: "curve", role: "img", "aria-label": "Easing curve. Drag the handles to shape it" });
+  /** Where the handle of a point is drawn, seen from the end of the curve it belongs to, and how much closer that is. */
+  const place = (p, i) => {
+    const ax = X(i ? 1 : 0), ay = Y(i ? 1 : 0), dx = X(p[i]) - ax, dy = Y(p[i + 1]) - ay, d = Math.hypot(dx, dy);
+    if (!d) return { x: ax, y: ay, far: 1 };
+    const room = Math.min(dx ? ((dx > 0 ? W - IN : IN) - ax) / dx : Infinity, dy ? ((dy > 0 ? H - IN : IN) - ay) / dy : Infinity) * d, free = room * 0.7;
+    const r = d <= free ? d : free + (room - free) * (1 - Math.exp((free - d) / (room - free)));
+    return { x: ax + (dx * r) / d, y: ay + (dy * r) / d, far: d / r };
+  };
   const dot = (i) => h("circle", { r: 6, tabindex: 0, onpointerdown: (e) => {
-    const box = svg.getBoundingClientRect(), p0 = [...parse(now().ease).points], k = W / box.width;
-    drag(e, (dx, dy) => { const p = [...parse(now().ease).points]; p[i] = Math.min(1, Math.max(0, p0[i] + (dx * k) / (W - 20))); p[i + 1] = Math.min(1.9, Math.max(-0.9, p0[i + 1] - (dy * k) / (H - 2 * m))); set("ease", toCss(p)); }); } });
+    const p0 = [...parse(now().ease).points], k = (W / svg.getBoundingClientRect().width) * place(p0, i).far, u = unit;
+    drag(e, (dx, dy) => { const p = [...parse(now().ease).points]; p[i] = Math.min(1, Math.max(0, p0[i] + (dx * k) / wide)); p[i + 1] = Math.min(FAR[1], Math.max(FAR[0], p0[i + 1] - (dy * k) / u)); set("ease", toCss(p)); }); } });
   const d1 = dot(0), d2 = dot(2);
-  svg.append(h("line", { x1: X(0), y1: Y(0), x2: X(1), y2: Y(0), class: "ax" }), h("line", { x1: X(0), y1: Y(1), x2: X(1), y2: Y(1), class: "ax" }), l1, l2, path, d1, d2);
+  svg.append(floor, roof, l1, l2, path, d1, d2);
+  const line = (l, x1, y1, x2, y2) => Object.entries({ x1, y1, x2, y2 }).forEach(([k, v]) => l.setAttribute(k, v));
   svg.sync = () => {
     const v = now().ease, { points: p } = parse(v), g = frame.win.__facetGsap?.gsap;
     const fn = p && !(now().engine === "gsap" && !String(v).startsWith("cubic")) ? bezier(p) : g && now().engine === "gsap" && v !== "custom" ? g.parseEase(v) : p ? bezier(p) : null;
-    path.setAttribute("d", fn ? Array.from({ length: 61 }, (_, i) => `${i ? "L" : "M"}${X(i / 60).toFixed(1)} ${Y(fn(i / 60)).toFixed(1)}`).join("") : "");
+    const ys = fn ? Array.from({ length: 61 }, (_, i) => fn(i / 60)) : [], lo = Math.min(0, ...ys), hi = Math.max(1, ...ys);
+    unit = Math.min(UNIT, (H - 2 * IN) / (hi - lo));
+    base = Math.min(H - IN + lo * unit, Math.max(IN + hi * unit, (H + unit) / 2));
+    line(floor, X(0), Y(0), X(1), Y(0)); line(roof, X(0), Y(1), X(1), Y(1));
+    path.setAttribute("d", ys.map((y, i) => `${i ? "L" : "M"}${X(i / 60).toFixed(1)} ${Y(y).toFixed(1)}`).join(""));
     [d1, d2, l1, l2].forEach((n) => { n.style.display = p ? "" : "none"; });
     if (!p) return;
-    const at = (n, x, y) => { n.setAttribute("cx", X(x)); n.setAttribute("cy", Y(y)); };
-    at(d1, p[0], p[1]); at(d2, p[2], p[3]);
-    [[l1, 0, 0, p[0], p[1]], [l2, 1, 1, p[2], p[3]]].forEach(([l, a, b, c, d]) => { l.setAttribute("x1", X(a)); l.setAttribute("y1", Y(b)); l.setAttribute("x2", X(c)); l.setAttribute("y2", Y(d)); });
+    [[d1, l1, 0], [d2, l2, 2]].forEach(([d, l, i]) => { const at = place(p, i); d.setAttribute("cx", at.x); d.setAttribute("cy", at.y); line(l, X(i ? 1 : 0), Y(i ? 1 : 0), at.x, at.y); });
   };
   svg.sync();
   return svg;
