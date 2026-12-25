@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- New look: dark, one monospace face, white for what is active. The light look is gone.
+- The timeline is always there as a thin bar at the bottom, where you can play and drag through the motion. A click unfolds it into tracks and easing. While a motion plays, a live picture of the chosen track is shown above the bar, wherever the page is scrolled.
+- Playing a hover also covers the parents, so an arrow that moves when its link is hovered now plays.
+- A small map of the page in the corner of the stage. Drag it to scroll.
+- Number fields show a scale behind the value. A white dot marks a changed value, a click on the dot takes the change back.
+- Layers have an icon for the kind of element and a blue mark for motion. Sections on the right fold.
+- An arrow folds the layers into a narrow column of icons. Pointing at an icon shows the picture of the element with its name above it.
+- Layers: every part of the page is its own group, everything inside the selected layer is lit. The icon turns into an arrow under the pointer.
+- Hide and show a layer with the small square on the right, red means hidden. It is a change like any other: undo, Changes and Apply work with it.
+- New selection frame: name above, size below, and white handles to resize an element that is positioned freely. Pictures keep their shape, for the rest Shift does that. Such an element can also be dragged.
+- A frame icon in the top bar (or H) hides everything drawn on the page. The selection and the right panel stay. The frame no longer hides by itself during a change.
+- Spacing on the page is blue, with a measuring line under the pointer.
+- Layers fold row by row. The right panel has more air, and the lists of what is inside a block fold.
+- New Position section: X, Y, width, height, every corner radius, and nine dots for the place in the parent.
+- Own colour picker with shade, hue, opacity and the colours of the site. Fill and the new Stroke can be added with a plus and hidden with a square.
+- Zoom with Ctrl or Cmd and the wheel, or with a pinch, from 10% to 400%. While zoomed there is a zoom control and a ruler in page pixels on the right. At 100% both are gone.
+- Clearer text and even colours in the whole editor.
+- The path to the selected element shows all its parents, with icons, joined by a line. Pointing at one frames it on the page, a click selects it.
+- Short sounds for clicks, dragged values and finished work. The switch is in the top bar.
+- Pointing at a name in Layers or Components shows a small picture of that element next to the list.
+
 ## 0.3.1 - 2026-12-24
 
 - The last traces of the old name are gone. The demo runs on port 3001 from `.claude/launch.json`.

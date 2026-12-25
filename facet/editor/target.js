@@ -39,7 +39,7 @@ export const styleOf = (el = sel.el) => frame.win.getComputedStyle(el);
 export const px = (prop, el) => parseFloat(styleOf(el).getPropertyValue(prop)) || 0;
 
 // Looks are shared by every screen. Sizes and distances belong to the screen you are on.
-const SHARED = /^(color|background-color|font-family|font-weight|opacity|text-align|transition|animation)/;
+const SHARED = /^(color|background-color|font-family|font-weight|opacity|text-align|border-(color|style|width)|transition|animation)/;
 export const screenFor = (prop) => (sel.screen !== "auto" ? sel.screen : SHARED.test(prop) ? "both" : frame.mode);
 
 export function describe(el) {
@@ -59,4 +59,15 @@ export function makeEdit(el, prop, to, from, extra = {}) {
 export function setStyle(props, froms = {}, el = sel.el) {
   if (!el) return;
   state.put(Object.entries(props).map(([p, v]) => makeEdit(el, p, v, froms[p])));
+}
+
+export const isShown = (el) => styleOf(el).display !== "none";
+/** Hide a layer or bring it back. It is an edit like any other, for this copy only, on every screen unless one is chosen. */
+export function toggleShown(el) {
+  const tw = el.dataset.tw, list = same(tw), index = list.indexOf(el), one = list.length > 1, shown = isShown(el);
+  const mine = state.all().filter((e) => e.hide && e.tw === tw && (e.scope === "all" || e.index === index) && (e.screen === "both" || e.screen === frame.mode) && (e.to === "none") === !shown);
+  if (mine.length) return state.remove(mine.map((e) => e.key));
+  const screen = sel.screen === "auto" ? "both" : sel.screen;
+  const to = shown ? "none" : /^(A|SPAN|SVG|IMG|B|I|EM|STRONG|BUTTON|PICTURE)$/i.test(el.tagName) ? "inline-block" : "block";
+  state.put({ ...makeEdit(el, "display", to), key: ["s", tw, one ? index : "all", screen, "hide"].join("|"), scope: one ? "one" : "all", screen, hide: true });
 }

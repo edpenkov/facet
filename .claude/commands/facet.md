@@ -34,6 +34,10 @@ Loop until the designer stops you:
 
 - Use the style system the file already uses. In Tailwind, pick the standard class if it matches exactly, otherwise an arbitrary value such as `leading-[1.35]`. Do not round to a nearby token without asking.
 - Replace the old class instead of stacking a second one on top.
+- `width` and `height` were dragged on one screen width. If the element was fluid, keep it fluid: `max-width`, a percentage or `aspect-ratio` that gives the same size there, so that it does not overflow on narrower screens.
+- `left`, `right`, `top`, `bottom` come from moving the element. For an absolute one change only the sides the file already uses. For the rest prefer the alignment or margin the layout already has, if it gives the same place.
+- Auto margins mean a place in the parent: use the alignment the layout already has. Four equal corner radii are one `border-radius`.
+- `display` to `none`: the designer hid this element. Hide it the way the file hides others, on the given screens. Do not delete it.
 - Fonts: load a new family with `next/font` in the layout and expose it as a CSS variable. Do not add a `<link>` tag.
 - `engine: "css"`: edit the transition or the animation shorthand. `engine: "gsap"`: edit the tween that matches `vars` in the component file. For a `cubic-bezier(...)` ease in GSAP use the `CustomEase` plugin.
 - `kind: "note"` is a request in words, usually about structure. Do it as asked.

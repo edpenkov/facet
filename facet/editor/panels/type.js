@@ -1,4 +1,4 @@
-import { edits, h, section, row, numberField, segmented, select, icon } from "../ui.js";
+import { edits, h, section, numberField, segmented, select, icon } from "../ui.js";
 import { sel, setStyle, styleOf, px, makeEdit } from "../target.js";
 import { hover } from "../preview.js";
 import { FONTS, WEIGHTS, weightsOf, loadInSite, loadSample, siteFonts, stackOf } from "../fonts.js";
@@ -20,18 +20,16 @@ export function typePanel() {
   const track = () => { const v = styleOf().letterSpacing; return v === "normal" ? 0 : (parseFloat(v) / size()) * 100; };
   const ratio = (n) => String(Math.round(n * 1000) / 1000);
   return section("Typography", btn,
-    row(
-      edits(numberField({ label: "Size", get: size, set: (v) => {
-        // Keep line height proportional, the way Figma does with percentages.
-        const l = lead(); setStyle({ "font-size": `${v}px`, "line-height": ratio(l) }, { "line-height": ratio(l) }); }, min: 6 }), "font-size"),
-      edits(weightSelect(), "font-weight")),
-    row(
-      edits(numberField({ label: "Line", title: "Line height", get: lead, set: (v) => setStyle({ "line-height": v }, { "line-height": ratio(lead()) }), step: 0.05, min: 0.6, max: 4 }), "line-height"),
-      edits(numberField({ label: "Letter", title: "Letter spacing", get: track, set: (v) => setStyle({ "letter-spacing": `${Math.round(v * 100) / 10000}em` }, { "letter-spacing": `${Math.round(track() * 100) / 10000}em` }), step: 0.5, unit: "%", min: -20, max: 100 }), "letter-spacing")),
+    edits(weightSelect(), "font-weight"),
+    edits(numberField({ label: "Size", get: size, set: (v) => {
+      // Keep line height proportional, the way Figma does with percentages.
+      const l = lead(); setStyle({ "font-size": `${v}px`, "line-height": ratio(l) }, { "line-height": ratio(l) }); }, min: 6, range: [0, 160] }), "font-size"),
+    edits(numberField({ label: "Line", title: "Line height", get: lead, set: (v) => setStyle({ "line-height": v }, { "line-height": ratio(lead()) }), step: 0.05, min: 0.6, max: 4, range: [0.6, 2.4] }), "line-height"),
+    edits(numberField({ label: "Letter", title: "Letter spacing", get: track, set: (v) => setStyle({ "letter-spacing": `${Math.round(v * 100) / 10000}em` }, { "letter-spacing": `${Math.round(track() * 100) / 10000}em` }), step: 0.5, unit: "%", min: -20, max: 100, range: [-15, 15] }), "letter-spacing"),
     edits(segmented({ label: "Text align", get: () => ({ start: "left", end: "right" })[styleOf().textAlign] || styleOf().textAlign, set: (v) => setStyle({ "text-align": v }), options: [
-      { value: "left", title: "Align left", icon: icon("M2 4h12M2 8h7M2 12h10") },
-      { value: "center", title: "Align centre", icon: icon("M2 4h12M4.5 8h7M3 12h10") },
-      { value: "right", title: "Align right", icon: icon("M2 4h12M7 8h7M4 12h10") }] }), "text-align"));
+      { value: "left", title: "Align left", icon: icon("M3 5h10M3 8h6M3 11h8") },
+      { value: "center", title: "Align centre", icon: icon("M3 5h10M5 8h6M4 11h8") },
+      { value: "right", title: "Align right", icon: icon("M3 5h10M7 8h6M5 11h8") }] }), "text-align"));
 }
 
 /** Only the weights the current font has. One that it lacks is still shown when it is set, and marked. */

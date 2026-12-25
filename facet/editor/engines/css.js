@@ -51,22 +51,25 @@ export const css = {
   prepare(tracks) {
     hoverRules();
     const live = [];
-    const hovered = tracks.filter((t) => t.type === "transition").flatMap((t) => same(t.tw));
-    hovered.forEach((el) => el.removeAttribute("data-tw-hover"));
-    hovered.forEach((el) => el.getAnimations().forEach((a) => "transitionProperty" in a && a.finish()));
+    const hovered = tracks.filter((t) => t.type === "transition").flatMap((t) => same(t.tw)), over = new Set(hovered);
+    // A mouse over an element is over its parents too, and often it is the parent that has the :hover rule.
+    for (const el of hovered) for (let p = el.parentElement; p && p !== frame.doc.body; p = p.parentElement) over.add(p);
+    over.forEach((el) => el.removeAttribute("data-tw-hover"));
+    over.forEach((el) => el.getAnimations().forEach((a) => "transitionProperty" in a && a.finish()));
     void frame.doc.body.offsetWidth;
-    hovered.forEach((el) => el.setAttribute("data-tw-hover", ""));
+    over.forEach((el) => el.setAttribute("data-tw-hover", ""));
     for (const t of tracks) for (const el of same(t.tw)) {
       if (t.type === "animation") { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }
       const found = el.getAnimations().filter((a) => (t.type === "animation" ? a.animationName === t.name : "transitionProperty" in a));
       found.forEach((a) => { a.pause(); live.push(a); });
-      if (el === t.el && !found.length) t.silent = true; // no :hover rule, so code triggers it
+      if (el === t.el) t.silent = !found.length; // no :hover rule, so code triggers it
     }
+    for (const el of over) for (const a of el.getAnimations()) if ("transitionProperty" in a && !live.includes(a)) { a.pause(); live.push(a); }
     return {
       seek: (time) => live.forEach((a) => { try { a.currentTime = time; } catch {} }),
       release: () => {
         live.forEach((a) => { try { "transitionProperty" in a ? a.finish() : a.play(); } catch {} });
-        hovered.forEach((el) => el.removeAttribute("data-tw-hover"));
+        over.forEach((el) => el.removeAttribute("data-tw-hover"));
       },
     };
   },

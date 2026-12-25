@@ -54,9 +54,11 @@ Put a `.mcp.json` there with the full path to the site's `facet/mcp.mjs` and `"e
 | Select an element | click |
 | Deselect it | click it again |
 | Select its parent | Esc |
-| Change padding, gap and the spacing of nested elements | drag the pink zones on the page |
+| Change padding, gap and the spacing of nested elements | drag the blue zones on the page |
+| Resize or move an element that is positioned freely | drag the handles of its frame, or the element |
+| Hide the frames on the page | the frame icon in the top bar, or H |
 | Change padding on two sides / on all sides | hold Alt / Shift while dragging |
-| Drop an element into a chat | drag its layer or the blue label of its frame |
+| Drop an element into a chat | drag its layer or the name on its frame |
 | Correct a change you made | click its line in **Changes** to go to its field |
 | Change any number | drag its label or use the arrow keys, Shift makes steps 10 times bigger |
 | Change the font weight | the list next to the size shows only the weights the font has |

@@ -1,5 +1,6 @@
 // What a block hides: spacing and colours set on elements inside it.
-import { h, numberField } from "./ui.js";
+import { h, icon, numberField } from "./ui.js";
+import { iconOf } from "./icons.js";
 import * as state from "./state.js";
 import { frame } from "./frame.js";
 import { sel, selectEl, onSelect, setStyle, px } from "./target.js";
@@ -46,7 +47,7 @@ function fields(el, box, v) {
   const on = SIDES.filter((s) => v[s] || edited(el, `${box}-${s}`)), has = (...k) => k.every((s) => on.includes(s) && v[s] === v[k[0]]);
   const sets = has(...SIDES) ? [SIDES] : [["top", "bottom"], ["left", "right"]].flatMap((p) => (has(...p) ? [p] : p.filter((s) => on.includes(s)).map((s) => [s])));
   const name = box === "margin" ? "Margin" : "Padding";
-  return sets.map((sides) => ({ box, sides, label: sides.length === 4 ? name : `${name} ${sides.length === 2 ? (sides[0] === "top" ? "Y" : "X") : sides[0]}` }));
+  return sets.map((sides) => ({ box, sides, label: sides.length === 4 ? name : `${name} ${sides.length === 2 ? (sides[0] === "top" ? "Y" : "X") : sides[0]}`, short: sides.length === 4 ? "All" : sides.length === 2 ? (sides[0] === "top" ? "Y" : "X") : sides[0][0].toUpperCase() }));
 }
 
 const find = {
@@ -61,9 +62,10 @@ const find = {
 };
 
 let open = new Set();
+const folded = new Set();
 onSelect(() => { open = new Set(); });
 
-const spaceField = (el, f) => numberField({ label: f.label, min: f.box === "padding" ? 0 : -999, get: () => (el.isConnected ? px(`${f.box}-${f.sides[0]}`, el) : null), set: (v) => setStyle(Object.fromEntries(f.sides.map((s) => [`${f.box}-${s}`, `${v}px`])), {}, el) });
+const spaceField = (el, f) => numberField({ label: f.short, title: `${nameOf(el).name}: ${f.label.toLowerCase()}`, min: f.box === "padding" ? 0 : -999, range: [0, 160], get: () => (el.isConnected ? px(`${f.box}-${f.sides[0]}`, el) : null), set: (v) => setStyle(Object.fromEntries(f.sides.map((s) => [`${f.box}-${s}`, `${v}px`])), {}, el) });
 
 /** List for the right panel. kind is "spacing" or a colour property. */
 export function insideList(kind) {
@@ -80,17 +82,21 @@ export function insideList(kind) {
     }
     const all = [...rows.values()], near = all.filter((x) => x.depth <= NEAR).slice(0, SHOWN), list = open.has(kind) ? all : near;
     const sig = JSON.stringify([open.has(kind), all.map((x) => [x.el.dataset.tw, x.fields?.map((f) => f.label), x.count, x.depth])]);
-    if (sig === shown && el.isConnected && list.every((x, i) => el.children[i + 1]?.target?.isConnected)) return;
+    if (sig === shown && el.isConnected && list.every((x, i) => el.querySelector(".inbody")?.children[i]?.target?.isConnected)) return;
     shown = sig;
     el.hidden = !all.length;
     const rest = all.length - near.length;
-    el.replaceChildren(h("h4", {}, kind === "spacing" ? "Spacing inside" : kind === "color" ? "Text colours inside" : "Fills inside"), ...list.map((x) => {
-      const b = h("button", { type: "button", class: "inrow", title: "Select this element", onclick: () => { overlay.hover(null); selectEl(x.el); }, onpointerenter: () => overlay.hover(x.el), onpointerleave: () => overlay.hover(null) },
-        h("b", {}, nameOf(x.el).name + (x.count > 1 ? ` ×${x.count}` : "")), h("small", { title: "How deep inside the selected block" }, `level ${x.depth}`));
-      const row = h("div", { class: x.fields ? "inspace" : "incolor" }, b, x.fields ? h("div", { class: "infields" }, x.fields.map((f) => spaceField(x.el, f))) : colorField({ label: "", title: `${nameOf(x.el).name} ${kind === "color" ? "text" : "fill"}`, get: () => (x.el.isConnected ? css(x.el).getPropertyValue(kind) : ""), set: (v) => setStyle({ [kind]: v }, {}, x.el) }));
+    const shut = folded.has(kind), head = h("button", { type: "button", class: "inhead", "aria-expanded": String(!shut), onclick: () => { const on = !folded.has(kind); on ? folded.add(kind) : folded.delete(kind); el.classList.toggle("shut", on); head.setAttribute("aria-expanded", String(!on)); } }, h("span", {}, kind === "spacing" ? "Spacing inside" : kind === "color" ? "Text colours inside" : "Fills inside"), h("small", {}, String(all.length).padStart(2, "0")), icon("M5 6.5 8 9.5 11 6.5"));
+    el.classList.toggle("shut", shut);
+    const body = h("div", { class: "inbody" }, ...list.map((x) => {
+      const me = nameOf(x.el), b = h("button", { type: "button", class: `inrow${me.comp ? " comp" : ""}`, title: `Select this element, ${x.depth} deep inside`, style: { paddingLeft: `${4 + (x.depth - 1) * 8}px` }, onclick: () => { overlay.hover(null); selectEl(x.el); }, onpointerenter: () => overlay.hover(x.el), onpointerleave: () => overlay.hover(null) },
+        iconOf(x.el, me.comp), h("b", {}, me.name), x.count > 1 && h("small", {}, `×${x.count}`));
+      const group = (box, name) => { const own = x.fields.filter((f) => f.box === box); return own.length > 0 && h("div", { class: "infields" }, h("span", {}, name), h("div", {}, own.map((f) => spaceField(x.el, f)))); };
+      const row = h("div", { class: x.fields ? "inspace" : "incolor" }, b, ...(x.fields ? [group("margin", "Margin"), group("padding", "Padding")] : [colorField({ title: `${me.name} ${kind === "color" ? "text" : "fill"}`, get: () => (x.el.isConnected ? css(x.el).getPropertyValue(kind) : ""), set: (v) => setStyle({ [kind]: v }, {}, x.el) })]));
       row.target = x.el;
       return row;
     }), ...(rest > 0 ? [h("button", { type: "button", class: "quiet", onclick: () => { open.has(kind) ? open.delete(kind) : open.add(kind); el.sync(); } }, open.has(kind) ? "Show less" : `Show ${rest} more`)] : []));
+    el.replaceChildren(head, h("div", { class: "foldbox" }, body));
   };
   el.sync();
   return el;

@@ -39,10 +39,18 @@ Sites hold a copy instead of an npm dependency, so their builds and hosting do n
 | `overlay.js` | frames and draggable zones on the page |
 | `panels/` | the right and left side, one file per section |
 | `inside.js` | spacing and colours of nested elements |
-| `timeline.js`, `engines/` | animations |
+| `timeline.js`, `engines/` | animations: the bar at the bottom, the tracks and the easing |
 | `apply.js` | grouping edits, sending, following the batch |
 | `picks.js`, `tray.js` | dragging elements into a chat. `LIST = true` brings back the list with comments |
+| `place.js` | size and place of the selected element: handles, moving, the Position fields |
+| `picker.js` | the colour picker |
+| `zoom.js` | zoom of the page and the ruler on the right |
+| `peek.js` | the small picture next to a name in Layers and Components, and the moving one while the timeline plays |
+| `map.js` | the small map of the page, scrolls by dragging |
+| `sound.js` | interface sounds, made in code. `play("tick")` and others |
+| `icons.js` | the icon for each kind of layer |
 | `names.js` | readable layer names |
+| `style.js` | the whole look. White is active, blue selection and motion, purple component, blue spacing on the page, red takes away |
 | `ui.js` | the small UI kit: fields, segments, dragging |
 
 ## One edit
@@ -56,7 +64,7 @@ Sites hold a copy instead of an npm dependency, so their builds and hosting do n
 
 ## Where to add things
 
-- **A control for a CSS property:** a field in the right file in `panels/`, `setStyle` to save, `edits(el, "property")` so that Changes can lead to it.
+- **A control for a CSS property:** a field in the right file in `panels/`, `setStyle` to save, `edits(el, "property")` so that Changes can lead to it and the field gets its dot. `range` gives a number field its scale.
 - **A panel:** a new file in `panels/`, called from `drawRight` in `main.js`.
 - **An animation library:** a file in `engines/` with `tracks`, `set`, `sync` and `prepare`, added to `engines/index.js`. If the page has to expose the library, see `gsap.ts` and `generate.mjs`.
 - **A setting:** a default in `config.mjs`. If the editor needs it, pass it through `site.js` in `generate.mjs`.

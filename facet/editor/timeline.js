@@ -1,14 +1,18 @@
 // One timeline for every engine. It only knows start, duration and ease.
+// A thin bar is always at the bottom: play and drag through the motion there. It unfolds into tracks and easing.
 import { nameOf } from "./names.js";
 import { edits, controlFor, h, drag, numberField, segmented, select, round, icon, syncAll } from "./ui.js";
 import { frame } from "./frame.js";
 import { sel } from "./target.js";
 import { engines, engineOf } from "./engines/index.js";
+import { play } from "./sound.js";
+import { livePeek, hidePeek } from "./peek.js";
 import { FAMILIES, parse, build, toCss, bezier } from "./engines/ease.js";
 
-const SNAP = 10;
+const SNAP = 10, HOLD = 1400; // how long the end of a motion stays in view
 let host, tracks = [], activeId = null, session = null, time = 0, raf = 0, playing = false, looping = false, sig = "", stale = false, px = 1;
-let ruler, head, rowsEl, playBtn, easeBox, clock;
+let ruler, head, rowsEl, playBtn, easeBox, clock, body, mini, foldBtn, loopBtn, unfolded = false;
+const PLAY = "M5.5 4v8l6-4z", PAUSE = "M5 4h2v8H5zM9 4h2v8H9z", KEY = "facet:timeline";
 
 export const tracksFor = (el) => {
   if (!el?.isConnected) return [];
@@ -18,7 +22,34 @@ export const tracksFor = (el) => {
 const total = () => Math.max(300, ...tracks.map((t) => t.start + t.duration + (t.tail || 0)));
 const active = () => tracks.find((t) => t.id === activeId) || tracks[0];
 
-export function mountTimeline(el) { host = el; }
+export function mountTimeline(el) {
+  host = el; sig = null; head = null;
+  playBtn = h("button", { type: "button", class: "play", title: "Play or pause, Space", "aria-label": "Play or pause", onclick: toggle }, icon(PLAY));
+  loopBtn = h("button", { type: "button", class: "square", title: "Loop", "aria-label": "Loop", "aria-pressed": String(looping), onclick: () => { looping = !looping; loopBtn.setAttribute("aria-pressed", String(looping)); } }, icon("M4 9.5V7a2.5 2.5 0 0 1 2.5-2.5H13M11 2.5l2 2-2 2M12 6.5V9a2.5 2.5 0 0 1-2.5 2.5H3M5 13.5l-2-2 2-2"));
+  clock = h("output", { title: "Now and total, in seconds" });
+  mini = h("div", { class: "mini", onpointerdown: (e) => { if (!tracks.length) return; const box = mini.getBoundingClientRect(); scrub(e, (x) => ((x - box.left) / box.width) * total()); } });
+  foldBtn = h("button", { type: "button", class: "square wideish", onclick: () => setUnfolded(!unfolded) }, "Timeline", icon("M5 9.5 8 6.5 11 9.5"));
+  body = h("div", { class: "tlbody" });
+  host.replaceChildren(h("div", { class: "tlbar" }, playBtn, loopBtn, clock, mini, foldBtn), body);
+  setUnfolded(sessionStorage.getItem(KEY) === "1", true);
+  renderTimeline();
+}
+export function setUnfolded(on, quiet = false) {
+  if (!quiet && on !== unfolded) play(on ? "open" : "close");
+  unfolded = on;
+  sessionStorage.setItem(KEY, on ? "1" : "");
+  host.classList.toggle("open", on); body.inert = !on;
+  foldBtn.setAttribute("aria-expanded", String(on)); foldBtn.title = on ? "Fold the timeline" : "Unfold the timeline";
+  if (on) requestAnimationFrame(refresh);
+}
+export const hasMotion = () => tracks.length > 0;
+let notch = -1;
+/** Move the playhead with the pointer. */
+function scrub(e, at) {
+  if (playing) toggle();
+  const go = (x) => { seek(at(x)); const n = Math.round(time / 50); if (n !== notch) { notch = n; play("tick"); } };
+  go(e.clientX); drag(e, (_, __, m) => go(m.clientX));
+}
 
 function open() {
   if (session && !stale) return;
@@ -28,39 +59,41 @@ function open() {
 }
 export function stop() {
   cancelAnimationFrame(raf); playing = false;
-  session?.release(); session = null;
-  if (playBtn) playBtn.replaceChildren(icon("M5 3.5v9l7-4.5z"));
+  if (session) { session.release(); hidePeek(); }
+  session = null;
+  playBtn?.replaceChildren(icon(PLAY));
 }
-function seek(t) { open(); time = Math.max(0, Math.min(total(), t)); session.seek(time); drawHead(); }
+function seek(t) { open(); time = Math.max(0, Math.min(total(), t)); session.seek(time); drawHead(); livePeek(active(), tracks); }
 export function toggle() {
   if (!tracks.length) return;
-  if (playing) { cancelAnimationFrame(raf); playing = false; playBtn.replaceChildren(icon("M5 3.5v9l7-4.5z")); return; }
+  if (playing) { cancelAnimationFrame(raf); playing = false; playBtn.replaceChildren(icon(PLAY)); return; }
   const from = time >= total() - 1 ? 0 : time;
   open(); playing = true;
-  playBtn.replaceChildren(icon("M5.5 3.5v9M10.5 3.5v9"));
+  playBtn.replaceChildren(icon(PAUSE));
   let t0 = performance.now() - from;
   const step = (now) => {
     if (!playing) return;
     let t = now - t0;
     if (stale) { stop(); time = 0; return toggle(); }
     if (t >= total()) {
-      if (looping) { t0 = now + 350; t = total(); } else { time = total(); session.seek(time); drawHead(); setTimeout(() => { if (!playing) stop(); }, 500); playing = false; playBtn.replaceChildren(icon("M5 3.5v9l7-4.5z")); return; }
+      if (looping) { t0 = now + 350; t = total(); } else { time = total(); session.seek(time); drawHead(); livePeek(active(), tracks); const mine = session; setTimeout(() => { if (!playing && session === mine) stop(); }, HOLD); playing = false; playBtn.replaceChildren(icon(PLAY)); return; }
     }
-    if (t >= 0) { time = t; session.seek(t); drawHead(); }
+    if (t >= 0) { time = t; session.seek(t); drawHead(); livePeek(active(), tracks); }
     raf = requestAnimationFrame(step);
   };
   raf = requestAnimationFrame(step);
 }
 
 function drawHead() {
-  if (!head) return;
-  head.style.transform = `translateX(${time * px}px)`;
-  clock.textContent = `${(time / 1000).toFixed(2)}s`;
+  const sec = (ms) => (ms / 1000).toFixed(2).padStart(5, "0"), now = sec(time), dim = now.match(/^0*(?=\d\.)/)[0];
+  clock.replaceChildren(h("b", {}, dim), now.slice(dim.length), h("small", {}, ` / ${sec(tracks.length ? total() : 0)}`));
+  mini.style.setProperty("--at", tracks.length ? time / total() : 0);
+  if (head) head.style.transform = `translateX(${time * px}px)`;
 }
 
 export function renderTimeline() {
-  if (!host || host.hidden) return;
-  if (!sel.el) { stop(); tracks = []; sig = ""; head = null; host.replaceChildren(h("p", { class: "empty" }, "Select something on the page to see its motion.")); return; }
+  if (!host?.isConnected) return;
+  if (!sel.el) { if (sig === "") return; stop(); tracks = []; time = 0; sig = ""; blank("Select something to see its motion"); return; }
   for (const e of engines) e.sync();
   tracks = tracksFor(sel.el);
   const next = `${sel.tw}|${frame.mode}|${tracks.map((t) => t.id).join()}`;
@@ -68,24 +101,26 @@ export function renderTimeline() {
   refresh();
 }
 
+function blank(text) {
+  head = null;
+  body.replaceChildren(h("p", { class: "empty" }, `${text}.`)); mini.replaceChildren(h("span", { class: "hint" }, text));
+  playBtn.disabled = true; mini.classList.remove("live"); drawHead();
+}
 function layout() {
   head = null;
   if (!tracks.length) {
-    host.replaceChildren(h("p", { class: "empty" }, "No motion on this element yet. Add a request in the Layout panel, for example: lift the card on hover."));
+    blank("No motion here yet");
+    body.replaceChildren(h("p", { class: "empty" }, "No motion on this element yet. Add a request in the Layout panel, for example: lift the card on hover."));
     return;
   }
   if (!tracks.some((t) => t.id === activeId)) activeId = tracks[0].id;
-  playBtn = h("button", { type: "button", class: "play", "aria-label": "Play or pause", onclick: toggle }, icon("M5 3.5v9l7-4.5z"));
-  const loop = h("button", { type: "button", class: "ghost", "aria-pressed": String(looping), onclick: () => { looping = !looping; loop.setAttribute("aria-pressed", String(looping)); } }, "Loop");
-  clock = h("output", {}, "0.00s");
-  ruler = h("div", { class: "ruler", onpointerdown: (e) => {
-    const left = ruler.getBoundingClientRect().left, go = (x) => { if (playing) toggle(); seek((x - left) / px); };
-    go(e.clientX); drag(e, (_, __, m) => go(m.clientX)); } });
+  playBtn.disabled = false; mini.classList.add("live");
+  ruler = h("div", { class: "ruler", onpointerdown: (e) => { const left = ruler.getBoundingClientRect().left; scrub(e, (x) => (x - left) / px); } });
   head = h("div", { class: "head" });
   rowsEl = h("div", { class: "rows" });
   easeBox = h("div", { class: "ease" });
   const lanes = h("div", { class: "lanes" }, ruler, rowsEl, h("div", { class: "headwrap" }, head));
-  host.replaceChildren(h("div", { class: "tl" }, h("div", { class: "tlbar" }, playBtn, loop, clock), lanes), easeBox);
+  body.replaceChildren(lanes, easeBox);
   rowsEl.replaceChildren(...tracks.map(makeRow));
   easePanel();
 }
@@ -109,7 +144,7 @@ function makeRow(t0) {
   return r;
 }
 const label = (t) => (t.el.childElementCount === 0 && t.el.textContent.trim().slice(0, 26)) || nameOf(t.el).name;
-function pick(id) { if (activeId !== id) { host.getRootNode().activeElement?.blur?.(); activeId = id; easePanel(); refresh(); } }
+function pick(id) { if (activeId !== id) { host.getRootNode().activeElement?.blur?.(); activeId = id; easePanel(); refresh(); if (session) livePeek(active(), tracks); } }
 
 /** Open the track a saved change belongs to and return the control for it. */
 export function motionControl(e) {
@@ -121,7 +156,8 @@ export function motionControl(e) {
 }
 
 function refresh() {
-  if (!head) return;
+  if (!head) return drawHead();
+  drawMini();
   const lane = rowsEl.querySelector(".lane"), w = lane?.clientWidth || 400;
   const dragging = host.querySelector(".bar:active"); // keep the scale still while a bar moves
   if (!dragging) px = (w - 24) / (total() * 1.1);
@@ -129,6 +165,14 @@ function refresh() {
   ruler.replaceChildren(...Array.from({ length: Math.floor(w / px / stepMs) + 1 }, (_, i) => h("span", { style: { left: `${i * stepMs * px}px` } }, `${round((i * stepMs) / 1000, 2)}s`)));
   rowsEl.childNodes.forEach((r) => r.update());
   syncAll(easeBox); drawHead();
+}
+
+/** The whole motion in one thin line. */
+function drawMini() {
+  const all = total(), step = [100, 200, 500, 1000, 2000, 5000].find((s) => all / s <= 8) || 10000, at = (ms) => `${(ms / all) * 100}%`;
+  mini.replaceChildren(
+    ...Array.from({ length: Math.ceil(all / step) }, (_, i) => h("span", { style: { left: at(i * step) } }, `${round((i * step) / 1000, 2)}s`)),
+    ...tracks.map((t) => h("i", { class: t.engine, style: { left: at(t.start), width: at(t.duration) } })), h("u"));
 }
 
 function easePanel() {
@@ -139,7 +183,7 @@ function easePanel() {
   const dir = segmented({ label: "Easing direction", get: () => p().dir, set: (d) => { const f = p().family; set("ease", build(t.engine, FAMILIES[f] ? f : "Cubic", d)); }, options: [{ value: "in", label: "In" }, { value: "out", label: "Out" }, { value: "inOut", label: "In out" }] });
   const fam = select({ label: "Easing curve", get: () => p().family, set: (f) => { if (f === "Custom") set("ease", toCss(p().points || FAMILIES.Cubic.out)); else set("ease", build(t.engine, f, p().dir || "out")); }, options: fams.map((f) => ({ value: f, label: f })) });
   easeBox.replaceChildren(
-    h("div", { class: "row" }, edits(numberField({ label: "Start", get: () => now().start, set: (v) => set("start", v), step: 10, min: 0, digits: 0, unit: "ms" }), "start"), edits(numberField({ label: "Length", title: "Duration", get: () => now().duration, set: (v) => set("duration", v), step: 10, min: 10, digits: 0, unit: "ms" }), "duration")),
+    h("div", { class: "row" }, edits(numberField({ label: "Start", get: () => now().start, set: (v) => set("start", v), step: 10, min: 0, range: [0, 2000], digits: 0, unit: "ms" }), "start"), edits(numberField({ label: "Length", title: "Duration", get: () => now().duration, set: (v) => set("duration", v), step: 10, min: 10, range: [0, 2000], digits: 0, unit: "ms" }), "duration")),
     h("div", { class: "row" }, dir, edits(fam, "ease")), curve(now, set));
 }
 

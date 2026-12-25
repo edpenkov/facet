@@ -12,6 +12,6 @@ export function changesPanel(goTo) {
     const where = [e.count > 1 && (e.scope === "one" ? `only no. ${e.index + 1}` : `all ${e.count}`), e.screen !== "both" && e.screen].filter(Boolean).join(", ");
     return h("section", { class: "sec" },
       h("button", { type: "button", class: "who", onclick: () => selectEl(same(e.tw)[e.index] || same(e.tw)[0]) }, h("b", {}, e.name || e.tag), where && h("span", {}, where)),
-      list.map((x) => h("div", { class: "change" }, h("button", { type: "button", class: "goto", title: "Go to this control", onclick: () => goTo(x) }, h("span", {}, x.kind === "note" ? "Request" : x.prop.replace(/-/g, " ")), h("p", {}, short(x))), h("button", { type: "button", "aria-label": `Remove ${x.prop}`, onclick: () => state.remove([x.key]) }, "Remove"))));
+      list.map((x) => h("div", { class: "change" }, h("button", { type: "button", class: "goto", title: "Go to this control", onclick: () => goTo(x) }, h("span", {}, x.kind === "note" ? "Request" : x.hide ? (x.to === "none" ? "Hidden" : "Shown") : x.prop.replace(/-/g, " ")), h("p", {}, short(x))), h("button", { type: "button", "aria-label": `Remove ${x.prop}`, onclick: () => state.remove([x.key]) }, "Remove"))));
   }));
 }

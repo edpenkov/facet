@@ -44,6 +44,7 @@ export async function apply() {
   if (!r?.ok) return toast("Could not save the batch. Is the dev server running?");
   const b = await r.json(), saved = { id: b.id, sent: Object.fromEntries(edits.map((e) => [e.key, e.to])) };
   keep([...queue, saved]);
+  document.dispatchEvent(new Event("facet:sent"));
   follow();
 }
 /** Send picked elements with comments. Same inbox as Apply, but nothing is previewed. */
@@ -72,7 +73,7 @@ function follow() {
     const b = r.batch;
     if (b && b.status !== "done" && b.status !== "failed") return draw(b, r.agent);
     keep(queue.slice(1));
-    if (b?.status === "done") { if (first.sent) state.settle(first.sent); onDone(); }
+    if (b?.status === "done") { if (first.sent) state.settle(first.sent); document.dispatchEvent(new Event("facet:done")); onDone(); }
     if (b) toast(b.status === "done" ? b.summary || "Applied." : `Not applied: ${b.summary}`);
     follow();
   };
