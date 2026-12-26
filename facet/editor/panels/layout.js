@@ -1,8 +1,9 @@
 import { edits, h, section, row, numberField, segmented, icon } from "../ui.js";
 import { sel, setStyle, styleOf, px } from "../target.js";
+import { spaceOf } from "../link.js";
 
 export const layoutKind = () => { const d = styleOf().display; return /flex/.test(d) ? `flex-${styleOf().flexDirection}` : /grid/.test(d) ? "grid" : "block"; };
-const gap = (axis) => edits(numberField({ label: axis === "row" ? "Row gap" : axis === "column" ? "Col gap" : "Gap", min: 0, range: [0, 160], get: () => px(`${axis === "both" ? "column" : axis}-gap`), set: (v) => setStyle(axis === "both" ? { "row-gap": `${v}px`, "column-gap": `${v}px` } : { [`${axis}-gap`]: `${v}px` }) }), ...(axis === "both" ? ["row-gap", "column-gap"] : [`${axis}-gap`]));
+const gap = (axis) => spaceOf(edits(numberField({ label: axis === "row" ? "Row gap" : axis === "column" ? "Col gap" : "Gap", min: 0, range: [0, 160], get: () => px(`${axis === "both" ? "column" : axis}-gap`), set: (v) => setStyle(axis === "both" ? { "row-gap": `${v}px`, "column-gap": `${v}px` } : { [`${axis}-gap`]: `${v}px` }) }), ...(axis === "both" ? ["row-gap", "column-gap"] : [`${axis}-gap`])), () => sel.el, axis === "both" ? ["row-gap", "column-gap"] : [`${axis}-gap`]);
 
 function matrix() {
   const vals = ["flex-start", "center", "flex-end"];

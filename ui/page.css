@@ -1,0 +1,47 @@
+/* Only how the design system page is laid out. How the editor looks is in facet/editor/style.js. Everything here starts with ds-, so that the two never meet. */
+html{background:#080808;scrollbar-width:thin;scrollbar-color:#333 transparent}
+body{margin:0;min-height:100vh}
+.ds-page{display:grid;gap:96px;padding:56px 48px 120px}
+.ds-page h1,.ds-page h2,.ds-page h4{margin:0;font:inherit;color:#eef4f4}
+.ds-page h1{font-size:28px;text-transform:none;letter-spacing:0}
+.ds-part{display:grid;gap:24px;align-content:start}
+.ds-part>.ds-part{margin-top:16px}
+.ds-part>.ds-part>h2{font-size:13px}
+.ds-part>.ds-part>.ds-part>h2{font-size:12px;color:#8d9191;border:0;padding:0}
+.ds-part>h2{font-size:16px;text-transform:none;letter-spacing:0;padding-bottom:12px;border-bottom:1px solid #262626}
+.ds-row{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.ds-item{display:grid;gap:12px;align-content:start;min-width:0}
+.ds-item.ds-full{width:100%}
+.ds-name{font:400 11px/1.4 ui-monospace,Menlo,monospace;letter-spacing:0;text-transform:none;color:#8d9191}
+.ds-name b{font-weight:400;color:#eef4f4}
+.ds-slot{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-width:0}
+.ds-slot.ds-column{display:grid;gap:8px;align-items:start}
+.ds-wait{padding:56px 48px;color:#8d9191}
+/* Values */
+.ds-chip{width:144px;height:72px;border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff1f}
+.ds-type{color:#eef4f4;max-width:560px}
+.ds-bar{width:144px;background:#1b8de5}
+.ds-gap{display:flex;width:max-content}.ds-gap i{width:56px;height:40px;background:#252525}.ds-gap{background:#1b8de5}
+.ds-pad{width:144px;background:#1b8de5}.ds-pad i{display:block;height:40px;background:#252525}
+.ds-round{width:96px;height:64px;background:#252525;box-shadow:inset 0 0 0 1px #5d5c5c}
+/* Sounds */
+.ds-sound{position:relative;display:block;width:176px;height:56px;border-radius:4px;background:#151515;overflow:hidden}
+.ds-sound:hover{background:#1c1c1c}
+.ds-sound svg{display:block;fill:none;stroke:#1b8de5;stroke-linecap:round}
+.ds-sound i{position:absolute;top:0;bottom:0;left:6px;width:1px;background:#eef4f4;opacity:0}
+/* Parts that stick to an edge of the window in the editor stand in their place here. */
+.ds-slot .sec{margin:0;width:100%}
+.ds-slot :is(.left,.right,.kit,.changes,.path,.pop,.peek,.bottom,.top){position:relative!important;inset:auto!important;translate:none;animation:none;overflow:visible}
+.ds-slot .path{max-height:none!important}
+.ds-slot .editlist{display:grid}.ds-slot :is(.editlist>*,.send){margin:0!important}
+.ds-slot :is(.layers,.complist,.empty){margin:0!important}
+.ds-slot .bottom{width:100%}
+.ds-slot .bottom.open{height:auto!important}.ds-slot .bottom.open .headwrap{bottom:0}
+.ds-slot .top{height:40px;width:100%;background:var(--back)}
+.ds-slot .stage{width:100%;overflow:hidden}
+.ds-slot .stage iframe{pointer-events:none}
+.ds-slot .fonts{overflow:hidden}
+.ds-slot .fresh .sec{animation:none}
+.ds-slot .tabs{position:relative}
+.ds-slot :is(.toast,.tag-free){position:static;transform:none}
+.ds-capture{position:fixed;left:0;top:0;border:0;opacity:0;pointer-events:none;z-index:-1}

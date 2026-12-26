@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sample</title>
+<!-- A small site for the editor to work on, so that every panel has something to show. The places in the code are made up. -->
+<style>
+:root{--color-paper:#f4f1ea;--color-ink:#22201c;--color-ink-soft:#6f6a60;--color-leaf:#2f6b4f;--color-leaf-pale:#d9e6dc;--color-sun:#e2a33b}
+*{box-sizing:border-box;margin:0}
+body{background:var(--color-paper);color:var(--color-ink);font:400 17px/1.5 Georgia,serif}
+header{display:flex;justify-content:space-between;padding:24px 56px}
+section{padding:56px;display:flex;flex-direction:column;gap:32px}
+h1{font-size:64px;line-height:1.05;font-weight:400;max-width:14ch}
+.cards{display:flex;gap:24px}
+.card{position:relative;flex:1;display:flex;flex-direction:column;gap:12px;padding:28px;border-radius:14px;border:1px solid var(--color-ink-soft);background:var(--color-leaf-pale);transition:background-color 240ms ease,border-color 240ms ease}
+.card:hover{background:var(--color-sun)}
+.card h2{font-size:26px;line-height:1.2;margin-bottom:8px}
+.card p{color:var(--color-ink-soft)}
+.card a{color:var(--color-leaf);margin-top:16px;transition:opacity 180ms ease-out 60ms}
+.badge{position:absolute;right:20px;top:20px;width:72px;height:36px;border-radius:18px;background:var(--color-sun);animation:rise 700ms cubic-bezier(.2,0,.1,1) 120ms both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+footer{padding:56px;height:1100px;color:var(--color-ink-soft)}
+</style>
+</head>
+<body>
+<header data-tw="components/Header.tsx:4:4" data-twc="Header"><b data-tw="components/Header.tsx:5:6" data-twc="Header">Fernside</b><span data-tw="components/Header.tsx:6:6" data-twc="Header">Plants, seeds, advice</span></header>
+<section data-tw="app/page.tsx:8:4" data-twc="Page">
+<h1 data-tw="app/page.tsx:9:6" data-twc="Page">A garden for a small balcony</h1>
+<div class="cards" data-tw="app/page.tsx:10:6" data-twc="Page">
+<article class="card" data-tw="components/Card.tsx:6:4" data-twc="Card"><i class="badge" data-tw="components/Card.tsx:7:6" data-twc="Card"></i><h2 data-tw="components/Card.tsx:8:6" data-twc="Card">Shade</h2><p data-tw="components/Card.tsx:9:6" data-twc="Card">Ferns, hostas and moss that need no direct sun.</p><a href="#a" data-tw="components/Card.tsx:10:6" data-twc="Card">See the plants</a></article>
+<article class="card" data-tw="components/Card.tsx:6:4" data-twc="Card"><i class="badge" data-tw="components/Card.tsx:7:6" data-twc="Card"></i><h2 data-tw="components/Card.tsx:8:6" data-twc="Card">Morning light</h2><p data-tw="components/Card.tsx:9:6" data-twc="Card">Herbs and salads for a few hours of sun.</p><a href="#b" data-tw="components/Card.tsx:10:6" data-twc="Card">See the plants</a></article>
+<article class="card" data-tw="components/Card.tsx:6:4" data-twc="Card"><i class="badge" data-tw="components/Card.tsx:7:6" data-twc="Card"></i><h2 data-tw="components/Card.tsx:8:6" data-twc="Card">Full sun</h2><p data-tw="components/Card.tsx:9:6" data-twc="Card">Tomatoes, lavender and thyme in deep pots.</p><a href="#c" data-tw="components/Card.tsx:10:6" data-twc="Card">See the plants</a></article>
+</div>
+</section>
+<footer data-tw="components/Footer.tsx:3:4" data-twc="Footer">Open every day from nine.</footer>
+<script>
+// Opened by the design system this page runs the editor. The two pages inside that editor are only the site.
+if (location.search && !(frameElement && frameElement.getRootNode() instanceof parent.ShadowRoot)) import("/ui/capture.js");
+</script>
+</body>
+</html>

@@ -30,11 +30,11 @@ const core = (root) => walk(path.join(root, "facet")).filter((f) => !f.startsWit
 function site(root) {
   const pkg = json(path.join(root, "package.json"), null);
   if (!pkg) throw new Error("No package.json here. Run this in the root folder of the site.");
-  if (path.resolve(root) === HOME) throw new Error("This is the Facet repository itself. Run this in a site.");
+  if (path.resolve(root) === HOME) throw new Error("This is the FACET repository itself. Run this in a site.");
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-  if (!deps.next) throw new Error("This site does not use Next.js. Facet supports Next.js with the App Router only, see docs/ARCHITECTURE.md.");
+  if (!deps.next) throw new Error("This site does not use Next.js. FACET supports Next.js with the App Router only, see docs/ARCHITECTURE.md.");
   const app = ["app", "src/app"].find((d) => has(path.join(root, d)));
-  if (!app) throw new Error("No app/ or src/app/ folder. Facet needs the App Router.");
+  if (!app) throw new Error("No app/ or src/app/ folder. FACET needs the App Router.");
   return { root, deps, app };
 }
 
@@ -141,19 +141,19 @@ export function init(root, { force } = {}) {
   const s = site(root);
   if (has(path.join(root, MANIFEST))) return update(root, { force });
   if (has(path.join(root, "facet")) && !force) throw new Error("There already is a facet/ folder that this command did not make. To replace the files in it, run again with --force.");
-  console.log(`Adding Facet ${SELF.version}`);
+  console.log(`Adding FACET ${SELF.version}`);
   copyCore(root); say("+", "facet/");
   const ok = connect(s);
-  console.log(`\nCheck ${CONFIG}: breakpoint ${load(root).breakpoint}px, components in ${load(root).components.join(", ")}.\nThen restart the dev server, open the site and press Cmd+E. In Claude Code run /facet.`);
+  console.log(`\nCheck ${CONFIG}: breakpoint ${load(root).breakpoint}px, components in ${load(root).components.join(", ")}.\nThen restart the dev server, open the site and click the pencil in the bar at the top. In Claude Code run /facet.`);
   return ok;
 }
 
 export function update(root, { force } = {}) {
   const s = site(root), m = json(path.join(root, MANIFEST), null);
-  if (!m) throw new Error("Facet is not installed here. Run: facet init");
+  if (!m) throw new Error("FACET is not installed here. Run: facet init");
   const mine = edited(root);
-  if (mine.length && !force) throw new Error(`These files were edited in the site and would be lost:\n${mine.map((f) => `  facet/${f}`).join("\n")}\nMove the edits to the Facet repository, or run again with --force.`);
-  console.log(m.version === SELF.version ? `Facet ${SELF.version}, same version, files refreshed` : `Facet ${m.version} → ${SELF.version}`);
+  if (mine.length && !force) throw new Error(`These files were edited in the site and would be lost:\n${mine.map((f) => `  facet/${f}`).join("\n")}\nMove the edits to the FACET repository, or run again with --force.`);
+  console.log(m.version === SELF.version ? `FACET ${SELF.version}, same version, files refreshed` : `FACET ${m.version} → ${SELF.version}`);
   copyCore(root);
   const ok = connect(s);
   console.log("\nRestart the dev server.");
@@ -162,7 +162,7 @@ export function update(root, { force } = {}) {
 
 export function doctor(root) {
   const s = site(root), m = json(path.join(root, MANIFEST), null);
-  console.log(m ? `Facet ${m.version}${m.version === SELF.version ? "" : `, ${SELF.version} is available`}` : "Facet is not installed here. Run: facet init");
+  console.log(m ? `FACET ${m.version}${m.version === SELF.version ? "" : `, ${SELF.version} is available`}` : "FACET is not installed here. Run: facet init");
   let ok = !!m;
   for (const st of steps(s)) { const d = st.done(); ok &&= d; say(d ? "✓" : "✗", st.name); }
   try { load(root); } catch (e) { ok = false; say("✗", e.message); }

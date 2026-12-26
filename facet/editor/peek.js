@@ -1,9 +1,9 @@
-// A small picture of an element next to its name in the lists on the left.
+// A small picture of an element next to its name in the lists of layers and components.
 // It is a still copy of the page in an iframe of its own, scrolled and scaled to the element. So fonts, media queries
 // and edits that are not applied yet look the same as on the site, and showing it takes no time: the copy is made
 // ahead, whenever the page or the edits have changed.
 import { h } from "./ui.js";
-import { frame, SIZES } from "./frame.js";
+import { frame } from "./frame.js";
 import { nameOf } from "./names.js";
 
 const MAX = { w: 340, h: 240 }, READ = 13, SETTLE = 120;
@@ -14,12 +14,12 @@ const EDITS = "facet-preview", HOVER = "facet-hover"; // stylesheets with edits 
 const GONE = "Not visible on this screen";
 const MARKS = ["off", "on", "open", "bare", "back"].map((m) => `data-peek-${m}`);
 
-let card, box, view, note, label, copies = new Map(), head = "", timer, row, live, turn = 0, ready = Promise.resolve();
+let card, box, view, note, about, copies = new Map(), head = "", timer, row, live, turn = 0, ready = Promise.resolve();
 
 export function mountPeek(shell) {
   view = h("iframe", { tabindex: "-1", "aria-hidden": "true", title: "" });
-  box = h("div", { class: "peekbox" }, view); note = h("p", {}, GONE); label = h("b");
-  card = h("div", { class: "peek", "aria-hidden": "true" }, label, box, note);
+  box = h("div", { class: "peekbox" }, view); note = h("p", {}, GONE); about = h("div", { class: "about" });
+  card = h("div", { class: "peek", "aria-hidden": "true" }, about, box, note);
   shell.append(card);
   copies = new Map(); head = ""; row = live = null;
 }
@@ -47,8 +47,8 @@ async function show(el, from) {
 function draw(el) {
   const size = aim(el.tagName === "SOURCE" ? el.parentElement : el);
   box.classList.toggle("none", !size); note.hidden = !!size; note.textContent = GONE; // not display:none, the copy would lose its layout
-  const me = nameOf(el);
-  label.textContent = me.name; label.className = me.comp ? "c" : ""; // shown only while the list is folded into icons
+  const me = nameOf(el), owner = el.dataset.twc, [file, line] = (el.dataset.tw || "").split(":");
+  about.replaceChildren(h("b", { class: me.comp ? "c" : "" }, me.name), h("span", {}, `${el.tagName.toLowerCase()}${owner && !me.comp ? ` in ${owner}` : ""}`), file && h("span", {}, `${file}, line ${line}`));
   place();
   card.classList.add("on");
 }
@@ -67,7 +67,8 @@ export function livePeek(track, tracks) {
     note.textContent = size ? "Starts from code, so there is nothing to play" : GONE;
     const edge = card.getRootNode().querySelector(".stage").getBoundingClientRect();
     card.classList.add("live", "on");
-    card.style.left = `${edge.left + 12}px`; card.style.top = `${edge.bottom - card.offsetHeight - 12}px`;
+    const free = Math.max(edge.left, ...[...card.getRootNode().querySelectorAll(".left, .kit")].map((n) => n.getBoundingClientRect().right));
+    card.style.left = `${free + 12}px`; card.style.top = `${edge.bottom - card.offsetHeight - 12}px`;
   }
   const doc = view.contentDocument, rules = frame.doc.getElementById(HOVER)?.textContent || "";
   if (doc.getElementById(HOVER).textContent !== rules) doc.getElementById(HOVER).textContent = rules;
@@ -86,8 +87,8 @@ export function livePeek(track, tracks) {
 
 function place() {
   if (!row?.node.isConnected) return;
-  const r = row.node.getBoundingClientRect(), edge = row.node.closest(".left").getBoundingClientRect().right;
-  card.style.left = `${edge + 8}px`;
+  const r = row.node.getBoundingClientRect(), list = row.node.closest(".left, .kit, .path"), edge = list.getBoundingClientRect();
+  card.style.left = `${list.matches(".path") ? Math.max(8, edge.left - card.offsetWidth - 8) : edge.right + 8}px`;
   card.style.top = `${Math.max(56, Math.min(r.top, innerHeight - card.offsetHeight - 12))}px`;
 }
 
@@ -95,7 +96,7 @@ async function copyPage() {
   const from = frame.doc;
   if (!head) { const d = view.contentDocument; d.open(); d.write("<!doctype html><html><head></head><body></body></html>"); d.close(); }
   const doc = view.contentDocument, root = doc.documentElement;
-  Object.assign(view.style, { width: `${SIZES[frame.mode]}px`, height: frame.el.style.height });
+  Object.assign(view.style, { width: frame.el.style.width, height: frame.el.style.height });
   for (const a of [...root.attributes]) root.removeAttribute(a.name);
   for (const a of from.documentElement.attributes) root.setAttribute(a.name, a.value);
 

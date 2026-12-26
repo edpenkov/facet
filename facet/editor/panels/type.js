@@ -1,4 +1,4 @@
-import { edits, h, section, numberField, segmented, select, icon } from "../ui.js";
+import { edits, h, section, numberField, segmented, icon } from "../ui.js";
 import { sel, setStyle, styleOf, px, makeEdit } from "../target.js";
 import { hover } from "../preview.js";
 import { FONTS, WEIGHTS, weightsOf, loadInSite, loadSample, siteFonts, stackOf } from "../fonts.js";
@@ -20,7 +20,7 @@ export function typePanel() {
   const track = () => { const v = styleOf().letterSpacing; return v === "normal" ? 0 : (parseFloat(v) / size()) * 100; };
   const ratio = (n) => String(Math.round(n * 1000) / 1000);
   return section("Typography", btn,
-    edits(weightSelect(), "font-weight"),
+    edits(weightPicker(), "font-weight"),
     edits(numberField({ label: "Size", get: size, set: (v) => {
       // Keep line height proportional, the way Figma does with percentages.
       const l = lead(); setStyle({ "font-size": `${v}px`, "line-height": ratio(l) }, { "line-height": ratio(l) }); }, min: 6, range: [0, 160] }), "font-size"),
@@ -33,16 +33,37 @@ export function typePanel() {
 }
 
 /** Only the weights the current font has. One that it lacks is still shown when it is set, and marked. */
-function weightSelect() {
-  const s = select({ label: "Font weight", options: [], get: () => "", set: (v) => setStyle({ "font-weight": v }) });
-  let shown = "";
-  s.sync = () => {
-    const now = px("font-weight"), has = weightsOf(sel.el), all = [...new Set([...has, now])].sort((a, b) => a - b), sig = `${has}|${all}`;
-    if (sig !== shown) { shown = sig; s.replaceChildren(...all.map((w) => h("option", { value: w }, has.includes(w) ? `${WEIGHTS[w]} ${w}` : `${WEIGHTS[w] || "Custom"} ${w}, not in this font`))); }
-    s.value = String(now);
-  };
-  s.sync();
-  return s;
+function weightPicker() {
+  const name = h("span"), b = h("button", { type: "button", class: "picker weight", "aria-haspopup": "listbox", "aria-label": "Font weight", onclick: () => openWeights(b), onkeydown: (e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); openWeights(b); } } }, name, icon("M4 6.5 8 10.5 12 6.5"));
+  b.sync = () => { const w = px("font-weight"); name.textContent = weightName(w); Object.assign(name.style, { fontFamily: styleOf().fontFamily, fontWeight: w }); };
+  b.sync();
+  return b;
+}
+const weightName = (w) => `${WEIGHTS[w] || "Custom"} ${w}`;
+
+/** Every weight written in the font itself. Pointing at one shows it on the page. */
+function openWeights(anchor) {
+  const root = anchor.getRootNode(), was = root.querySelector(".pop");
+  was?.remove();
+  if (was?.anchor === anchor) return;
+  const el = sel.el, now = px("font-weight"), has = weightsOf(el), all = [...new Set([...has, now])].sort((a, b) => a - b);
+  const close = () => { hover(null); pop.remove(); root.removeEventListener("pointerdown", outside, true); };
+  const outside = (e) => { if (!pop.contains(e.target) && !anchor.contains(e.target)) close(); };
+  const show = (w) => hover(w === now ? null : makeEdit(el, "font-weight", w));
+  const choose = (w) => { close(); if (w !== now) setStyle({ "font-weight": w }, {}, el); anchor.focus(); };
+  const items = all.map((w) => h("button", { type: "button", role: "option", tabindex: "-1", "aria-selected": String(w === now), style: { fontFamily: styleOf().fontFamily, fontWeight: w }, onpointerenter: (e) => { e.currentTarget.focus(); show(w); }, onfocus: () => show(w), onclick: () => choose(w) }, weightName(w), !has.includes(w) && h("small", {}, "not in this font")));
+  const pop = h("div", { class: "pop weights", role: "listbox", "aria-label": "Font weight", onkeydown: (e) => {
+    e.stopPropagation();
+    const at = items.indexOf(root.activeElement), to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (to != null) { e.preventDefault(); items[Math.max(0, Math.min(items.length - 1, to))].focus(); }
+    if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); close(); anchor.focus(); }
+  } }, items);
+  pop.anchor = anchor;
+  root.querySelector(".look").append(pop);
+  const r = anchor.getBoundingClientRect(), below = r.bottom + 4 + pop.offsetHeight < innerHeight - 8;
+  Object.assign(pop.style, { left: `${r.left}px`, width: `${r.width}px`, top: `${below ? r.bottom + 4 : Math.max(8, r.top - 4 - pop.offsetHeight)}px` });
+  items[all.indexOf(now)].focus();
+  root.addEventListener("pointerdown", outside, true);
 }
 
 function openPicker(anchor) {
@@ -87,7 +108,7 @@ function openPicker(anchor) {
   });
   const r = anchor.getBoundingClientRect();
   Object.assign(pop.style, { right: `${innerWidth - r.left + 12}px`, top: `${Math.min(r.top, innerHeight - 440)}px` });
-  root.querySelector(".shell").append(pop);
+  root.querySelector(".look").append(pop);
   draw(); search.focus();
   root.addEventListener("pointerdown", outside, true);
 }

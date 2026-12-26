@@ -1,6 +1,8 @@
 // Size and place of the selected element: what the handles on the page and the Position fields change.
 import * as state from "./state.js";
-import { sel, setStyle, styleOf, px } from "./target.js";
+import { sel, setStyle, styleOf, px, chosen, isMany } from "./target.js";
+import { toast } from "./toast.js";
+import * as canvas from "./canvas.js";
 
 const MEDIA = /^(IMG|VIDEO|PICTURE|SVG|CANVAS|IFRAME)$/i;
 export const isMedia = (el = sel.el) => MEDIA.test(el.tagName);
@@ -18,6 +20,7 @@ export function size(el = sel.el) {
 
 /** Give the element an outer size. Limits that would hold it back move along. */
 export function sizeTo(want) {
+  if (!isFree() && (canvas.isCanvas() || canvas.isSized())) return canvas.resize(want);
   const el = sel.el, s = styleOf(el), now = size(el), props = {}, up = el.parentElement && styleOf(el.parentElement);
   if (flat(el, s)) props.display = "inline-block";
   for (const [k, prop, along] of [["w", "width", /^row/], ["h", "height", /^column/]]) {
@@ -36,19 +39,27 @@ export function sizeTo(want) {
 
 /** Where the element is now, to count a move from. Null: it sticks to the screen and cannot be moved. */
 export function start(el = sel.el) {
-  const s = styleOf(el);
+  const s = styleOf(el), fixed = /absolute|fixed/.test(s.position);
+  if (!fixed && (canvas.isCanvas() || canvas.isMoved(el))) return canvas.block(el) === el ? { loose: true, ...canvas.offset(el) } : null;
   if (s.position === "sticky") return null;
-  return { free: /absolute|fixed/.test(s.position), x: px("left", el), y: px("top", el), right: px("right", el), bottom: px("bottom", el) };
+  return { free: fixed, x: px("left", el), y: px("top", el), right: px("right", el), bottom: px("bottom", el) };
 }
 /** Move by a distance from that place. Others on the page stay where they are. */
-export function shift(from, dx, dy) {
+export function shift(from, dx, dy, el = sel.el) {
   dx = Math.round(dx); dy = Math.round(dy);
-  if (from.free) return setStyle({ ...(dx || moved("left") ? { left: `${from.x + dx}px`, right: `${from.right - dx}px` } : {}), ...(dy || moved("top") ? { top: `${from.y + dy}px`, bottom: `${from.bottom - dy}px` } : {}) });
-  const x = from.x + dx, y = from.y + dy, fresh = styleOf().position === "static" || state.all().some((e) => e.prop === "position" && e.tw === sel.tw && e.from === "static");
+  if (from.loose) return canvas.put(from.x + dx, from.y + dy, el);
+  const tw = el.dataset.tw, moved = (prop) => state.all().some((e) => e.prop === prop && e.tw === tw);
+  if (from.free) return setStyle({ ...(dx || moved("left") ? { left: `${from.x + dx}px`, right: `${from.right - dx}px` } : {}), ...(dy || moved("top") ? { top: `${from.y + dy}px`, bottom: `${from.bottom - dy}px` } : {}) }, {}, el);
+  const x = from.x + dx, y = from.y + dy, fresh = styleOf(el).position === "static" || state.all().some((e) => e.prop === "position" && e.tw === tw && e.from === "static");
   const v = (n) => (fresh && !n ? "auto" : `${n}px`);
-  setStyle({ position: fresh && !x && !y ? "static" : "relative", left: v(x), top: v(y) });
+  setStyle({ position: fresh && !x && !y ? "static" : "relative", left: v(x), top: v(y) }, {}, el);
 }
-const moved = (prop) => state.all().some((e) => e.prop === prop && e.tw === sel.tw);
+/** What is selected, without what sits inside something else that is selected: it goes along by itself. */
+const tops = () => { const all = chosen(); return all.filter((el) => !all.some((n) => n !== el && n.contains(el))); };
+/** Everything selected that can be moved now, with where it is. Without the canvas only what is positioned freely. */
+export const startAll = () => tops().filter((el) => canvas.isCanvas() || isFree(el)).map((el) => ({ el, at: start(el) })).filter((m) => m.at);
+/** Move all of it by the same distance, as one change. */
+export const shiftAll = (list, dx, dy) => state.together(() => list.forEach((m) => shift(m.at, dx, dy, m.el)));
 
 /** Out of the flow, so it can be dragged anywhere without the layout pulling it back. */
 export const isFree = (el = sel.el) => /absolute|fixed/.test(styleOf(el).position);
@@ -65,12 +76,12 @@ const side = (a, b) => (Math.abs(a - b) < 2 ? 1 : Math.abs(a) < 2 ? 0 : Math.abs
 export function spot() {
   const r = room(), at = start();
   if (!r || !at) return { x: null, y: null };
-  const loose = at.free || lines(sel.el.parentElement);
+  const loose = at.free || at.loose || lines(sel.el.parentElement);
   return { x: r.left + r.right > 2 && (loose || !/^inline/.test(styleOf().display)) ? side(r.left, r.right) : null, y: r.top + r.bottom > 2 && loose ? side(r.top, r.bottom) : null };
 }
 export function moveTo(x, y) {
   const can = spot(), r = room(), at = start();
-  if (at?.free) return shift(at, can.x == null ? 0 : ((r.left + r.right) * x) / 2 - r.left, can.y == null ? 0 : ((r.top + r.bottom) * y) / 2 - r.top);
+  if (at?.free || at?.loose) return shift(at, can.x == null ? 0 : ((r.left + r.right) * x) / 2 - r.left, can.y == null ? 0 : ((r.top + r.bottom) * y) / 2 - r.top);
   const auto = (a, b, n) => ({ [a]: n === 0 ? "0px" : "auto", [b]: n === 2 ? "0px" : "auto" });
   setStyle({ ...(can.x == null ? {} : auto("margin-left", "margin-right", x)), ...(can.y == null ? {} : auto("margin-top", "margin-bottom", y)) });
 }
@@ -81,25 +92,38 @@ export function radius(corner) {
   return Math.min(/^[\d.]+%/.test(v) ? (n / 100) * Math.min(s.w, s.h) : n, 999);
 }
 
-/** Drag the selected element inside the site. Returns true from the click that ends a move, so that it does not count as a click. */
-export function mountMove(doc, on) {
-  let from = null, x = 0, y = 0, far = false, ended = false;
+/** Drag what is selected inside the site. On the canvas anything can be dragged right away: begin(el, more) selects it, with Shift together with the rest. Returns true from the click that ends a move, so that it does not count as a click. */
+export function mountMove(doc, on, begin) {
+  let el = null, list = null, box = null, stick = null, x = 0, y = 0, ended = false;
+  const drop = () => { if (list) { state.hold(false); canvas.setMoving(false); ended = true; } el = list = null; };
   doc.addEventListener("pointerdown", (e) => {
-    ended = false;
-    if (e.button || !on() || !sel.el?.contains(e.target)) return;
-    if (!isFree()) return;
-    from = start(); x = e.clientX; y = e.clientY; far = false;
-    if (from) try { doc.documentElement.setPointerCapture(e.pointerId); } catch {}
+    ended = false; el = list = null;
+    if (e.button || !on()) return;
+    const mine = chosen().find((n) => n.contains(e.target));
+    el = mine || (canvas.isCanvas() ? e.target.closest?.("[data-tw]") : null);
+    if (canvas.isCanvas() && !(mine && isMany())) el = canvas.block(el);
+    if (el && !canvas.isCanvas() && !isMany() && !isFree()) el = null;
+    x = e.clientX; y = e.clientY;
   }, true);
   doc.addEventListener("pointermove", (e) => {
-    if (!from) return;
+    if (!el) return;
     let dx = e.clientX - x, dy = e.clientY - y;
-    if (!far) { if (Math.hypot(dx, dy) < 5) return; far = true; state.hold(true); }
-    if (e.shiftKey) Math.abs(dx) > Math.abs(dy) ? (dy = 0) : (dx = 0);
-    shift(from, dx, dy);
+    if (!list) {
+      if (Math.hypot(dx, dy) < 5) return;
+      if (!chosen().includes(el)) begin(el, e.shiftKey);
+      const can = startAll();
+      if (can.length < tops().length && !canvas.isCanvas()) { el = null; ended = true; return toast("Switch on Canvas in the top bar to move these together."); }
+      if (!can.length) { el = null; return; }
+      const loose = can.some((m) => m.at.loose);
+      list = can; state.hold(true); canvas.setMoving(loose); box = loose && canvas.boxAround(can.map((m) => m.el)); stick = canvas.sticky();
+      try { doc.documentElement.setPointerCapture(e.pointerId); } catch {}
+    }
+    const lock = e.shiftKey && (Math.abs(dx) > Math.abs(dy) ? "y" : "x");
+    if (lock === "y") dy = 0; else if (lock) dx = 0;
+    if (box) [dx, dy] = stick(dx, dy, (a, b) => canvas.snap(sel.el, box, a, b, lock), lock);
+    shiftAll(list, dx, dy);
   }, true);
-  const end = () => { if (from && far) { state.hold(false); ended = true; } from = null; };
-  doc.addEventListener("pointerup", end, true);
-  doc.addEventListener("pointercancel", end, true);
+  doc.addEventListener("pointerup", drop, true);
+  doc.addEventListener("pointercancel", drop, true);
   return () => { const was = ended; ended = false; return was; };
 }

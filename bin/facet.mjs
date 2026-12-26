@@ -5,7 +5,7 @@ import { doctor, init, update } from "./install.mjs";
 const args = process.argv.slice(2), cmd = args.find((a) => !a.startsWith("-")), force = args.includes("--force");
 const run = { init, update, doctor }[cmd];
 if (!run) {
-  console.log(`Facet: Front-end AI Canvas for Editing and Tuning. A visual editor for your own Next.js sites.
+  console.log(`FACET: Front-end AI Canvas for Editing and Tuning. A visual editor for your own Next.js sites.
 
   facet init      add it to the site in this folder
   facet update    bring the site to this version, settings stay

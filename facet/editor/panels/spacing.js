@@ -1,6 +1,7 @@
 import * as state from "../state.js";
 import { edits, h, section, numberField, segmented } from "../ui.js";
-import { setStyle, px } from "../target.js";
+import { sel, setStyle, px } from "../target.js";
+import { spaceOf } from "../link.js";
 import { insideList } from "../inside.js";
 
 const SIDES = ["top", "right", "bottom", "left"];
@@ -19,6 +20,7 @@ export function spacingPanel() {
   const cell = (box, side) => {
     const f = numberField({ label: "", title: `${box} ${side}`, min: box === "padding" ? 0 : -999, get: () => px(`${box}-${side}`), set: (v) => setStyle(Object.fromEntries(linked(side).map((s) => [`${box}-${s}`, `${v}px`]))) });
     f.classList.add("cell", `c-${side}`);
+    spaceOf(f, () => sel.el, [`${box}-${side}`], () => linked(side).map((s) => `${box}-${s}`));
     return edits(f, `${box}-${side}`);
   };
   return section("Spacing",

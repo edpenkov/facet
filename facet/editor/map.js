@@ -1,7 +1,7 @@
 // The whole page in small, in the corner of the stage. The outline is the part on screen: drag it to scroll.
 import { h, drag } from "./ui.js";
 import { frame } from "./frame.js";
-import { sel } from "./target.js";
+import { chosen } from "./target.js";
 
 const MAX = { w: 76, h: 190 }, LIMIT = 5000;
 let box, canvas, view, k = 1, timer, tall = 0, y = -1, awake;
@@ -51,6 +51,6 @@ function draw() {
     else if ([...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) put(el, "#a3a3a359");
     else if (/^(SECTION|HEADER|FOOTER|ARTICLE)$/.test(el.tagName)) put(el, "#ffffff0d");
   }
-  if (sel.el?.isConnected) put(sel.el, "#1b8de5", 2);
+  for (const el of chosen()) put(el, "#1b8de5", 2);
   outline();
 }

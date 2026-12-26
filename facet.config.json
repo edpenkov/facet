@@ -1,6 +1,18 @@
 {
-  "components": ["components"],
+  "components": [
+    "components"
+  ],
   "breakpoint": 768,
-  "tokens": { "file": "app/globals.css", "color": "color", "font": "font" },
-  "rules": []
+  "tokens": {
+    "file": "app/globals.css",
+    "color": "color",
+    "font": "font"
+  },
+  "rules": [
+    "The page /ui is the design system of the editor itself. An edit from it has a `source` in facet/editor/style.js: a line with a CSS rule or with one of the TOKENS, not a JSX element.",
+    "A `component` that starts with \"Value\" is a sample of a token. Change the token on that line, whatever CSS property the sample shows it with: four equal radii, four equal paddings or a background colour are its one new value.",
+    "For the rest change the rule on that line. If the property comes from a more specific rule for the same `className`, change it there. With `scope: \"one\"` write a rule only for the state or the place that `className` and `text` show.",
+    "If the old value is a token, such as var(--gap), ask with ask_designer whether to change the token or only this rule, unless the new value is another token: then use that one.",
+    "Keep one rule on a line in style.js, and never change ui/page.css or ui/sample.html for such an edit. Only a section of the page itself has its source in ui/page.css: find its rule by `className`."
+  ]
 }

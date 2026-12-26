@@ -9,6 +9,7 @@ export const DEFAULTS = {
   desktop: 1440, // widths the editor shows
   mobile: 390,
   tokens: { file: "app/globals.css", color: "color", font: "font" }, // --color-* and --font-* in this file
+  pictures: "", // folder for old pictures of the history, outside the project. Empty: ~/FACET/<site>
   rules: [], // extra rules for Claude on this site, in plain words
 };
 

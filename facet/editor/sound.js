@@ -1,4 +1,4 @@
-// Short interface sounds, made on the spot, so there are no audio files. The switch is in the top bar.
+// Short interface sounds, made on the spot, so there are no audio files. The switch is next to the play button.
 import * as state from "./state.js";
 
 const KEY = "facet:sound";
@@ -22,7 +22,8 @@ function tone({ f, to = f, ms, vol, grain = 0, at = 0, type = "sine" }) {
   n.connect(band).connect(g).connect(ctx.destination); n.start(t); n.stop(t + 0.008);
 }
 
-const SOUNDS = {
+/** Each sound is one or more tones: f and `to` in Hz, ms its length, at the start in seconds, vol how loud. */
+export const SOUNDS = {
   tick: [{ f: 2100, to: 1500, ms: 9, vol: 0.035, grain: 0.09, type: "triangle" }], // a value moves by a notch
   press: [{ f: 900, to: 420, ms: 22, vol: 0.05, grain: 0.1 }],
   on: [{ f: 760, to: 900, ms: 20, vol: 0.045, grain: 0.09 }, { f: 1240, ms: 26, vol: 0.03, at: 0.028 }],
@@ -33,8 +34,9 @@ const SOUNDS = {
   done: [{ f: 660, ms: 70, vol: 0.04 }, { f: 880, ms: 70, vol: 0.04, at: 0.08 }, { f: 1320, ms: 160, vol: 0.035, at: 0.16 }],
 };
 
-export function play(name) {
-  if (!on) return;
+/** always: also while the sounds are switched off, to listen to them in the design system. */
+export function play(name, always = false) {
+  if (!on && !always) return;
   // A browser lets a page make sound only after the first click or key.
   if (!ctx) {
     if (!navigator.userActivation?.hasBeenActive) return;

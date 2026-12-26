@@ -6,6 +6,7 @@ import { frame } from "./frame.js";
 import { sel, selectEl, onSelect, setStyle, px } from "./target.js";
 import { nameOf } from "./names.js";
 import { overlay } from "./overlay.js";
+import { spaceOf } from "./link.js";
 import { toHex, colorField } from "./color.js";
 
 const NEAR = 3, SHOWN = 5, LIMIT = 300; // levels shown at once, rows shown at once, elements looked at
@@ -30,7 +31,7 @@ function walk(root) {
 }
 
 /** Outer spacing that is really set. Equal side margins that only centre the block do not count. */
-function margins(el) {
+export function margins(el) {
   const s = css(el), v = Object.fromEntries(SIDES.map((k) => [k, num(s.getPropertyValue(`margin-${k}`))]));
   if (s.display === "inline") v.top = v.bottom = 0;
   if (v.left > 0 && Math.abs(v.left - v.right) < 1 && el.parentElement) {
@@ -65,7 +66,7 @@ let open = new Set();
 const folded = new Set();
 onSelect(() => { open = new Set(); });
 
-const spaceField = (el, f) => numberField({ label: f.short, title: `${nameOf(el).name}: ${f.label.toLowerCase()}`, min: f.box === "padding" ? 0 : -999, range: [0, 160], get: () => (el.isConnected ? px(`${f.box}-${f.sides[0]}`, el) : null), set: (v) => setStyle(Object.fromEntries(f.sides.map((s) => [`${f.box}-${s}`, `${v}px`])), {}, el) });
+const spaceField = (el, f) => spaceOf(numberField({ label: f.short, title: `${nameOf(el).name}: ${f.label.toLowerCase()}`, min: f.box === "padding" ? 0 : -999, range: [0, 160], get: () => (el.isConnected ? px(`${f.box}-${f.sides[0]}`, el) : null), set: (v) => setStyle(Object.fromEntries(f.sides.map((s) => [`${f.box}-${s}`, `${v}px`])), {}, el) }), () => el, f.sides.map((s) => `${f.box}-${s}`));
 
 /** List for the right panel. kind is "spacing" or a colour property. */
 export function insideList(kind) {

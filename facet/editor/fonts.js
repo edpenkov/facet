@@ -1,4 +1,4 @@
-import { frame } from "./frame.js";
+import { frame, pages } from "./frame.js";
 const sans = "Inter,Geist,Manrope,DM Sans,Plus Jakarta Sans,Outfit,Figtree,Onest,Sora,Space Grotesk,Bricolage Grotesque,Instrument Sans,Hanken Grotesk,Work Sans,Public Sans,Rubik,Golos Text,Unbounded,Schibsted Grotesk,Familjen Grotesk,Red Hat Display,Albert Sans,Urbanist,Lexend,Archivo,Host Grotesk,Funnel Display";
 const serif = "Fraunces,Newsreader,Playfair Display,Lora,Source Serif 4,Literata,EB Garamond,Cormorant,Bitter,Roboto Serif";
 const mono = "JetBrains Mono,Geist Mono,Fira Code,Roboto Mono,Martian Mono";
@@ -22,8 +22,9 @@ const rangeOf = (name) => Object.keys(RANGES).find((r) => RANGES[r].split(",").i
 export async function loadInSite(f) {
   if (f.site) return true;
   const known = rangeOf(f.name), tries = f.custom && !known ? ["100..900", "200..800", "300..700", "400..700", "400;700"] : [known, "400..700", "400;700"].filter(Boolean);
-  for (const r of tries) if (await link(frame.doc, url(f.name, `:wght@${r}`))) return true;
-  return link(frame.doc, url(f.name, ""));
+  const load = async (href) => { const ok = await link(frame.doc, href); if (ok) for (const p of pages) if (p.ready) link(p.doc, href); if (ok) link(document, href); return ok; }; // the editor writes the names of the weights in it
+  for (const r of tries) if (await load(url(f.name, `:wght@${r}`))) return true;
+  return load(url(f.name, ""));
 }
 /** Load only the letters needed to draw the name in the picker. */
 export const loadSample = (f) => { if (!f.site) link(document, url(f.name, `&text=${encodeURIComponent(f.name)}`)); };

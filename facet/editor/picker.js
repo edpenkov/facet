@@ -88,7 +88,7 @@ export function openTint(anchor, { title, get, set, of, link }) {
   shut = () => { shut = null; stop(); pop.remove(); root.removeEventListener("pointerdown", outside, true); };
   shut.anchor = anchor;
   root.querySelector(".pop")?.remove();
-  root.querySelector(".shell").append(pop);
+  root.querySelector(".look").append(pop);
   draw();
   const r = root.querySelector(".right").getBoundingClientRect(), y = anchor.getBoundingClientRect().top;
   Object.assign(pop.style, { right: `${innerWidth - r.left + 8}px`, top: `${Math.max(8, Math.min(y - 8, innerHeight - pop.offsetHeight - 48))}px` });

@@ -23,9 +23,11 @@ function frameBox() {
 
 export function positionPanel() {
   const go = (axis) => (v) => { const s = start(); if (s) shift(s, axis === "x" ? v - s.x : 0, axis === "y" ? v - s.y : 0); };
+  // On the canvas X and Y are the way the element was dragged from its own place.
+  const at = (axis, side) => () => { const s = start(); return s?.loose ? s[axis] : px(side); };
   return section("Position",
-    row(edits(numberField({ label: "X", title: "Moved sideways by", digits: 0, get: () => px("left"), set: go("x") }), "left", "right", "position"), edits(numberField({ label: "Y", title: "Moved down by", digits: 0, get: () => px("top"), set: go("y") }), "top", "bottom")),
-    row(edits(numberField({ label: "W", title: "Width", min: 0, digits: 0, unit: "px", get: () => size().w, set: (w) => sizeTo({ w }) }), "width", "max-width", "min-width", "flex-grow", "flex-basis"), edits(numberField({ label: "H", title: "Height", min: 0, digits: 0, unit: "px", get: () => size().h, set: (v) => sizeTo({ h: v }) }), "height", "max-height", "min-height")),
+    row(edits(numberField({ label: "X", title: "Moved sideways by", digits: 0, get: at("x", "left"), set: go("x") }), "left", "right", "position", "moved"), edits(numberField({ label: "Y", title: "Moved down by", digits: 0, get: at("y", "top"), set: go("y") }), "top", "bottom")),
+    row(edits(numberField({ label: "W", title: "Width", min: 0, digits: 0, unit: "px", get: () => size().w, set: (w) => sizeTo({ w }) }), "width", "max-width", "min-width", "flex-grow", "flex-basis", "resized"), edits(numberField({ label: "H", title: "Height", min: 0, digits: 0, unit: "px", get: () => size().h, set: (v) => sizeTo({ h: v }) }), "height", "max-height", "min-height")),
     frameBox(),
     edits(numberField({ label: "Corner radius", min: 0, range: [0, 100], digits: 0, get: () => radius("top-left"), set: (v) => round(CORNERS, v) }), "border-radius", ...all));
 }

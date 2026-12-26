@@ -3,9 +3,9 @@ import * as ex0 from "../../components/Button.examples";
 import * as ex1 from "../../components/WalkCard.examples";
 import type { ReactNode } from "react";
 
-export type Entry = { name: string; file: string; examples: Record<string, ReactNode> | null };
+export type Entry = { name: string; file: string; group: string; examples: Record<string, ReactNode> | null };
 export const registry: Entry[] = [
-  { name: "Button", file: "components/Button.tsx", examples: (ex0 as any).default?.Button ?? null },
-  { name: "Hero", file: "components/Hero.tsx", examples: null },
-  { name: "WalkCard", file: "components/WalkCard.tsx", examples: (ex1 as any).default?.WalkCard ?? null },
+  { name: "Button", file: "components/Button.tsx", group: "", examples: (ex0 as any).default?.Button ?? null },
+  { name: "Hero", file: "components/Hero.tsx", group: "", examples: null },
+  { name: "WalkCard", file: "components/WalkCard.tsx", group: "", examples: (ex1 as any).default?.WalkCard ?? null },
 ];

@@ -1,4 +1,4 @@
-// What kind of element a layer is, as a small icon. Drawn for Facet on a 14 px grid with 1 px lines, so that they stay sharp.
+// What kind of element a layer is, as a small icon. Drawn for FACET on a 14 px grid with 1 px lines, so that they stay sharp.
 import { h, icon } from "./ui.js";
 
 const PATHS = {
